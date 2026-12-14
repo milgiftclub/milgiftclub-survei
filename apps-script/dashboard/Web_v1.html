@@ -242,7 +242,7 @@ function __gsFetch(url, o) {
     var MAP = { PERIODE_LABEL: 'periodeLabel', HADIAH_UTAMA: 'hadiahUtama', HADIAH: 'hadiah', PERIODE_GIVEAWAY: 'periode',
       PENGUMUMAN_PEMENANG: 'announce', LINK_CEK_STATUS: 'linkCek', IG_HANDLE: 'ig', LANGKAH_PENUTUP: 'langkah', PESAN_PENUTUP: 'pesanPenutup', PRIVACY_URL: 'privacy', TNC_URL: 'tnc', TEKS_PEMBUKA: 'intro', PERTANYAAN_PEMBUKA: 'o1q', TEKS_TIDAK_ELIGIBLE: 'teksTidakEligible', TEKS_MENOLAK: 'teksMenolak', TEKS_SUDAH_ISI: 'teksSudahIsi', LINK_SURVEI_LAIN: 'linkLain', TOMBOL_SURVEI_LAIN: 'tombolLain', LINK_INSTAGRAM: 'linkIg', TOMBOL_INSTAGRAM: 'tombolIg' };
     for (var t in MAP) if (T[t] !== undefined) CFG[MAP[t]] = T[t];
-    CFG.src = src; CFG.variant = FIXED_VARIANT; CFG.preIg = qs('ig'); CFG.hubOk = qs('ok') === '1'; CFG.tok = qs('t');
+    CFG.src = src; CFG.variant = FIXED_VARIANT; CFG.preIg = qs('ig'); CFG.hubOk = qs('ok') === '1'; CFG.tok = qs('t'); CFG.cek = qs('cek') === '1';
     document.getElementById('nav').style.display = '';
     app.innerHTML = '';
     window.__startSurvey(CFG);
@@ -300,9 +300,14 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
   var api = window.google && google.script && google.script.run;
 
   function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-  function save() { try { sessionStorage.setItem('milsurvey_' + VARIANT, JSON.stringify(ST)); } catch (e) {} }
-  function load() { try { var s = sessionStorage.getItem('milsurvey_' + VARIANT); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-  function clearSave() { try { sessionStorage.removeItem('milsurvey_' + VARIANT); } catch (e) {} }
+  var CEK = !!CFG.cek, SKEY = 'milsurvey_' + VARIANT + (CEK ? '_c' : '');
+  if (CEK) try { sessionStorage.removeItem(SKEY); } catch (e) {}
+  if (CEK) document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:50;background:#25339A;color:#fff;text-align:center;font:700 12px/1.4 sans-serif;padding:7px 10px;letter-spacing:.04em">MODE CEK · langsung ke pertanyaan, jawaban tidak disimpan</div>');
+  // mode cek (dari Dashboard): tanpa pembuka, IG, profil & penutup; jawaban tidak disimpan
+  var CEK_SKIP = ['O1', 'Z2', 'PV', 'PR', 'S0', 'S0B', 'S1', 'S2', 'S3', 'A1', 'A18', 'A19', 'A4M', 'A4N', 'A4K', 'A4', 'A5', 'A6', 'A7N', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A13H', 'A14', 'A15', 'A16', 'QC1', 'Z1', 'Z3'];
+  function save() { try { sessionStorage.setItem(SKEY, JSON.stringify(ST)); } catch (e) {} }
+  function load() { try { var s = sessionStorage.getItem(SKEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function clearSave() { try { sessionStorage.removeItem(SKEY); } catch (e) {} }
   function key(id, k) { return k == null ? id : 'L' + (k + 1) + '_' + id; }
   function get(id, k) { return ST.a[key(id, k)]; }
   function opts(id) { return BY[id].options.map(function (o) { return o.t; }); }
@@ -396,7 +401,7 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
   }
   function seq() {
     var s = [];
-    var push = function (id, k) { if (BY[id] && visible(id, k)) s.push({ id: id, k: k }); };
+    var push = function (id, k) { if (BY[id] && (!CEK || CEK_SKIP.indexOf(id) < 0) && visible(id, k)) s.push({ id: id, k: k }); };
     PRE.forEach(function (id) { push(id); });
     var cats = ST.cats || [];
     if (ST.cats !== null) {
@@ -407,6 +412,7 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
     return s;
   }
   function screenout(id, v) {
+    if (CEK) return null;
     var o = opts(id);
     if (id === 'O1' && v === o[1]) return 'Menolak persetujuan';
     if (id === 'S1' && v === o[0]) return 'Usia di bawah 18 tahun';
@@ -782,6 +788,7 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
     window.scrollTo(0, 0);
   }
   function submit() {
+    if (CEK) { clearSave(); return finish('Mode cek selesai', 'Ini akhir survei. Di mode cek, jawaban tidak disimpan.', '', '', ''); }
     var fl = carelessFlags(ST.a, ST.start, true);
     if (fl.length && !ST.warned) {
       callP('logScreenout', payload({ reason: 'Peringatan asal-asalan (' + fl.join(', ') + ')' }), function () {}, function () {});

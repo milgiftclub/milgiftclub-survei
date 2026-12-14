@@ -54,7 +54,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
   var API_URL = String(C.API_V1 || '').trim();
   var app = document.getElementById('app'), nav = document.getElementById('nav'), btnN = document.getElementById('next'), btnB = document.getElementById('back');
   function qs(n) { var m = new RegExp('[?&]' + n + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : ''; }
-  var ID = qs('id'), PREVIEW = qs('preview') === '1', SRC = qs('src') || qs('utm_source') || 'langsung';
+  var ID = qs('id'), CEK = qs('cek') === '1', PREVIEW = qs('preview') === '1' || CEK, SRC = qs('src') || qs('utm_source') || 'langsung';
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function api(fn, args) {
     return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
@@ -167,7 +167,8 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
     if (BY.Z2) BY.Z2.text = BR ? 'Tuliskan username Instagram Anda (untuk verifikasi keikutsertaan giveaway' + (CFG.ig ? ' ' + CFG.ig : '') + ').' : BY.Z2.text.replace(/@milgift_club|@milgiftclub/g, CFG.ig);
     if (BR && BY.Z1) BY.Z1.text = BY.Z1.text.replace(/MIL Gift Club/g, BR.name);
 
-    var KEY = 'milc_' + ID + (PREVIEW ? '_p' : '');
+    var KEY = 'milc_' + ID + (CEK ? '_c' : PREVIEW ? '_p' : '');
+    if (CEK) try { sessionStorage.removeItem(KEY); } catch (e) {}   // mode cek selalu mulai dari pertanyaan pertama
     var CITY = {}; CITIES.forEach(function (c) { CITY[c[0]] = c; });
     var ST = load() || { a: {}, cur: null, sid: uid(), start: null, order: {} };
     if (ST.prSum && BY.PR) BY.PR.hint = ST.prSum;
@@ -208,8 +209,10 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       }
       return true;
     }
-    function seq() { return PRE.concat(MAIN, POST).filter(function (id) { return BY[id] && visible(id); }); }
+    // mode cek (dari Dashboard): langsung ke pertanyaan inti, tanpa pembuka, IG, profil, cek perhatian, dan penutup
+    function seq() { return (CEK ? MAIN : PRE.concat(MAIN, POST)).filter(function (id) { return BY[id] && (!CEK || !BY[id].std) && visible(id); }); }
     function screenout(id, v) {
+      if (CEK) return null;   // mode cek: semua pertanyaan bisa dilihat
       var q = BY[id], o = q.options ? opts(id) : [];
       if (id === 'O1' && v === o[1]) return 'Menolak persetujuan';
       if (id === 'S2' && S.gender && S.gender !== 'all' && v !== S.gender) return 'Survei khusus responden ' + S.gender.toLowerCase();
@@ -245,7 +248,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       document.getElementById('prog').style.width = Math.round(c.i / c.s.length * 100) + '%';
       btnB.style.visibility = c.i === 0 ? 'hidden' : 'visible';
       btnN.textContent = c.i === c.s.length - 1 ? 'Kirim jawaban' : id === 'O1' ? 'Mulai' : 'Lanjut';
-      var h = PREVIEW ? '<div class="pvw">MODE PRATINJAU · jawaban tidak disimpan</div>' : '';
+      var h = PREVIEW ? '<div class="pvw">' + (CEK ? 'MODE CEK · langsung ke pertanyaan, jawaban tidak disimpan' : 'MODE PRATINJAU · jawaban tidak disimpan') + '</div>' : '';
       h += '<div class="section">' + esc(q.topic || D.name) + '</div>';
       if (id === 'O1') h += promoBox();
       if (q.intro) h += '<p class="intro">' + esc(fill(q.intro)) + '</p>';
