@@ -53,6 +53,7 @@ const label = { admin: 'Admin', survei: 'Buat survei & baca data', baca: 'Baca d
       console.log('        toggle awal:', await p.textContent('#sv-tg-t'), await p.isChecked('#sv-tg-in'));
       await p.locator('#p-survey .acts').screenshot({ path: SP + 'toggle_on.png' });
       await p.click('#sv-toggle'); await p.waitForTimeout(1500); ctx.SET_MEMO_ = null;
+      const nav = await p.$$eval('#sv-list > *', x => x.map(e => e.className === 'sv-sep' ? '— ' + e.textContent + ' —' : e.textContent.trim().slice(0, 22))); console.log('        sidebar:', nav.join(' | ')); await p.locator('#sv-list').screenshot({ path: SP + 'sidebar_sort.png' });
       console.log('        setelah klik:', await p.textContent('#sv-tg-t'), '| server SURVEY_OPEN_V1 =', ctx.set_('SURVEY_OPEN_V1'));
       await p.locator('#p-survey .acts').screenshot({ path: SP + 'toggle_off.png' }); assert.strictEqual(String(ctx.set_('SURVEY_OPEN_V1')), 'false');
       await p.click('#sv-toggle'); await p.waitForTimeout(1500); ctx.SET_MEMO_ = null; assert.strictEqual(String(ctx.set_('SURVEY_OPEN_V1')), 'true');

@@ -305,6 +305,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 .ak-role{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;display:inline-block}.ak-admin{background:#EDE7F6;color:#4A2C8A}.ak-survei{background:#E3F0FB;color:#1D4F7A}.ak-baca{background:#EEF1F4;color:#44515E}
 .auto-hl{box-shadow:0 0 0 3px #FFD166!important;transition:box-shadow .3s}
 .sv-tg{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:1.5px solid var(--line,#E3E6EF);border-radius:999px;background:#fff;cursor:pointer;font-size:14px;user-select:none}.sv-tg b{color:#8A8FA3;min-width:74px}.sv-tg.on b{color:#2E7D4F}
+.sv-sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA0B4;margin:12px 0 4px 14px}
 </style>
 </head>
 <body>
@@ -811,12 +812,17 @@ var SV_COLOR = { v1: '#25339A', v2: '#2BA7E0' }, SV_PAL = ['#7B61FF', '#E8833A',
 function svColor(v) { if (SV_COLOR[v]) return SV_COLOR[v]; var i = SUM.surveys.map(function (s) { return s.v; }).indexOf(v); return SV_PAL[Math.max(0, i - 2) % SV_PAL.length]; }
 function drawSurveyNav() {
   $('sv-cnt').textContent = SUM.surveys.length;
-  $('sv-list').innerHTML = SUM.surveys.map(function (s) {
+  // survei aktif di atas, yang tidak aktif (ditutup/draf) turun ke bawah; urutan di dalam kelompok tetap
+  var rk = function (s) { return s.open ? 0 : s.status === 'Draf' ? 2 : 1; };
+  var L = SUM.surveys.map(function (s, i) { return [s, i]; }).sort(function (a, b) { return rk(a[0]) - rk(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  var firstOff = L.filter(function (s) { return !s.open; })[0];
+  $('sv-list').innerHTML = L.map(function (s) {
     var st = s.open ? 'live' : s.status === 'Draf' ? 'draft' : '';
-    return '<button data-p="survey" data-v="' + s.v + '" class="sv' + (SV === s.v && $('p-survey').classList.contains('on') ? ' on' : '') + '" title="' + (s.open ? 'Dibuka' : s.status === 'Draf' ? 'Draf (belum dipublish)' : 'Ditutup') + '"><i class="dot ' + st + '"></i><span><span class="t">' + esc(s.name) + '</span>' +
+    var sep = s === firstOff && L[0] !== s ? '<div class="sv-sep">Tidak aktif</div>' : '';
+    return sep + '<button data-p="survey" data-v="' + s.v + '" class="sv' + (SV === s.v && $('p-survey').classList.contains('on') ? ' on' : '') + '" title="' + (s.open ? 'Dibuka' : s.status === 'Draf' ? 'Draf (belum dipublish)' : 'Ditutup') + '"><i class="dot ' + st + '"></i><span><span class="t">' + esc(s.name) + '</span>' +
       '</span></button>';
   }).join('');
-  [].forEach.call($('sv-list').children, bindNav);
+  [].forEach.call($('sv-list').querySelectorAll('button'), bindNav);
   var opt = function (sel, all, allLab) { var e = $(sel), cur = e.value; e.innerHTML = (all ? '<option value="all">' + (allLab || 'Gabungan semua survei') + '</option>' : '') + SUM.surveys.map(function (s) { return '<option value="' + s.v + '">' + esc(s.name) + (s.status === 'Draf' ? ' (draf)' : '') + '</option>'; }).join(''); if (cur && [].some.call(e.options, function (o) { return o.value === cur; })) e.value = cur; };
   opt('r-v', true, 'Semua survei'); opt('d-v', true);
 }
