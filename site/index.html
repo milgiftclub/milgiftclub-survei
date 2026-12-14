@@ -114,9 +114,13 @@
   .sv .t{flex:1;min-width:0} .sv b{display:block;font-size:16px} .sv small{display:block;color:var(--brown2);font-size:13px;line-height:1.45;margin-top:2px}
   .sv .m{font-size:12.5px;color:var(--brown2);margin-top:6px;font-weight:700} .sv .go{flex:none;background:var(--coral);color:#fff;font-weight:800;border-radius:14px;padding:10px 14px;font-size:14px}
   .sv.done{background:#F1EFEC;border-color:#E2DDD6;color:#9A928A;pointer-events:none} .sv.done b,.sv.done small{color:#9A928A} .sv.done .go{background:#D9D3CB;color:#7d756d}
-  .kup{display:flex;gap:14px;align-items:center;background:var(--yellow-l);border:2px solid var(--yellow);border-radius:18px;padding:14px 16px;margin-top:14px;color:var(--brown)}
+  .kup{display:block;background:var(--yellow-l);border:2px solid var(--yellow);border-radius:18px;padding:16px 18px;margin-top:14px;color:var(--brown)}
+  .kup-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  .kup-t{display:flex;align-items:center;gap:12px;min-width:0} .kup-t b{display:block;font-size:18px;line-height:1.2} .kup-t small{display:block;font-size:12.5px;color:var(--brown2);margin-top:2px}
+  .kup-ic{font-size:40px;line-height:1;flex:none}
   .kup-x{margin:6px 0 8px;padding:8px 11px;background:#fff;border:1.5px dashed var(--yellow);border-radius:12px;font-size:14px;line-height:1.5;color:var(--brown)}
-  .kup .kn{font-family:var(--display);font-size:30px;font-weight:700;flex:none} .kup p{margin:2px 0 0;font-size:14px;color:var(--brown2);line-height:1.45}
+  .kup .kn{font-family:var(--display);font-size:46px;line-height:1;font-weight:700;flex:none;display:flex;align-items:baseline;gap:6px;background:#fff;border:2px solid var(--yellow);border-radius:16px;padding:8px 16px 10px} .kup .kn small{font-family:inherit;font-size:14px;font-weight:700;color:var(--brown2)}
+  @media (max-width:420px){ .kup-ic{font-size:32px} .kup .kn{font-size:36px;padding:6px 12px 8px} } .kup p{margin:2px 0 0;font-size:14px;color:var(--brown2);line-height:1.45}
   .small{font-size:12.5px;color:var(--brown2);margin-top:14px;line-height:1.5} .small a{color:var(--coral-d);font-weight:800}
   .kt-h{font-family:var(--display);font-size:20px;margin:4px 0 4px;color:var(--brown)}
   .kt .kt-img{width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none;background:var(--cream)} .kt-ph{display:flex;align-items:center;justify-content:center;font-size:26px}
@@ -201,7 +205,7 @@ var SK_HTML = "  <div class=\"sk\">\n    <h2>1. Penyelenggara</h2>\n    <p>Givea
     var show = function (d, checking) {
       var todo = d.list.filter(function (x) { return !x.done; }).length;
       var h = '<div class="section">Pilih survei</div><h1>Halo ' + esc(ST.ig) + '! Survei mana yang mau kamu isi?</h1>' +
-        '<div class="kup"><div class="kn">🎟️ ' + (checking ? '…' : d.saldo ? d.saldo.sisa : d.kupon) + '</div><div><b>Kupon kamu</b>' +
+        '<div class="kup"><div class="kup-h"><div class="kup-t"><span class="kup-ic">🎟️</span><span><b>Kupon kamu</b><small>saldo yang bisa dipakai</small></span></div><div class="kn">' + (checking ? '…' : d.saldo ? d.saldo.sisa : d.kupon) + '<small>kupon</small></div></div><div>' +
           '<div class="kup-x">✨ <b>Dobel kesempatan!</b> Selain berpeluang memenangkan hadiah utama, kupon kamu juga bisa ditukar dengan <b>hadiah menarik dari brand lokal pilihan</b>, hasil kurasi kami. Makin banyak survei, makin banyak hadiah yang bisa kamu bawa pulang 🎁</div>' +
           '<p>' + (checking ? 'Memeriksa survei yang sudah kamu isi…' : d.kupon + ' kupon ikut undian ' + esc(d.periode || 'periode ini') + ', dan saldo kupon bisa langsung ditukar hadiah di bawah. ' + (todo ? 'Isi <b>' + todo + ' survei lagi</b> untuk menambah kupon.' : 'Semua survei yang dibuka sudah kamu isi. Terima kasih!') +
           (d.saldo && d.saldo.segera ? '<br>⏳ <b>' + d.saldo.segera.n + ' kupon</b> hangus pada ' + esc(d.saldo.segera.tgl) + ' (kupon berlaku ' + d.saldo.berlaku + ' bulan).' : '') + (d.saldo && d.saldo.hangus ? '<br><span style="opacity:.8">' + d.saldo.hangus + ' kupon sudah hangus.</span>' : '')) + '</p></div></div>';

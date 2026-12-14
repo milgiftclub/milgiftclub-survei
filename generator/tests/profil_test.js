@@ -74,6 +74,7 @@ const root = path.join(__dirname, '../../site'); const SP = '/home/claude/shots/
   // hub sesudahnya
   await p.goto('https://milgiftclub.github.io/milgiftclub-survei/?ig=dina&ok=1'); await p.waitForSelector('a.sv', { timeout: 15000 }); await p.waitForTimeout(800);
   await p.locator('.kup').screenshot({ path: SP + 'kupon_box.png' });
+  await p.setViewportSize({ width: 1300, height: 900 }); await p.waitForTimeout(300); await p.locator('.kup').screenshot({ path: SP + 'kupon_box_pc.png' }); await p.setViewportSize({ width: 390, height: 844 });
   console.log('hub sesudah: banner', !!(await p.$('.pf-b')), '|', (await p.$$eval('a.sv', x => x.map(a => a.querySelector('b').textContent))).join(' | '));
   console.log('JS errors:', errs); await b.close(); assert(!errs.length); console.log('OK profil_test');
 })();
