@@ -42,6 +42,13 @@ fs.writeFileSync(path.join(__dirname, 'admin_page.html'), html);
   await p.click('text=+ Tambah periode'); await p.waitForTimeout(300);
   console.log('new row start:', await p.$eval('#per-t tbody tr input[data-f=mulai]', e => e.value), 'expect', ymd(-10));
   const sel = '#per-t tbody tr:first-child input[data-f=selesai]'; await p.fill(sel, ymd(60)); await p.dispatchEvent(sel, 'change');
+  // otomatis 10 hari kerja: Kamis 10 Des 2026 -> Kamis 24 Des 2026; Minggu 28 Feb 2027 -> Jumat 12 Mar 2027
+  for (const [inp, exp] of [['2026-12-10', '2026-12-24'], ['2027-02-28', '2027-03-12'], ['2027-03-05', '2027-03-19']]) {
+    await p.fill(sel, inp); await p.dispatchEvent(sel, 'change'); const got = await p.$eval('#per-t tbody tr:first-child input[data-f=umumkan]', e => e.value);
+    console.log('selesai', inp, '-> pengumuman', got, got === exp ? 'OK' : 'SALAH (harusnya ' + exp + ')'); if (got !== exp) throw new Error('hari kerja salah');
+  }
+  console.log('pratinjau:', (await p.textContent('#per-prev')).replace(/\s+/g, ' ').slice(0, 160));
+  await p.fill(sel, ymd(60)); await p.dispatchEvent(sel, 'change');
   const um = '#per-t tbody tr:first-child input[data-f=umumkan]'; await p.fill(um, ymd(65)); await p.dispatchEvent(um, 'change');
   await p.check('#per-t tbody tr:first-child input[type=radio]');
   await p.waitForTimeout(300); console.log('preview:', (await p.evaluate(() => document.getElementById('per-prev').innerText)).replace(/\s+/g, ' '));

@@ -137,6 +137,12 @@ function fmtTutup_(v) {
 }
 function tutupText_(v) { var t = fmtTutup_(v); return t ? 'Hingga ' + t : ''; }
 function periodeText_(ke, th) { ke = Number(ke) || 0; th = Number(th) || 0; return ke ? 'Periode ' + ke + (th ? ' ' + th : '') : (th ? 'Periode ' + th : ''); }
+/** Tambah n hari kerja (Senin–Jumat) ke tanggal yyyy-mm-dd. */
+function kerjaPlus_(ymd, n) {
+  var d = new Date(ymd + 'T12:00:00Z'); if (isNaN(d.getTime())) return '';
+  while (n > 0) { d = new Date(d.getTime() + 864e5); var w = d.getUTCDay(); if (w !== 0 && w !== 6) n--; }
+  return d.toISOString().slice(0, 10);
+}
 function tglPanjang_(ymd) { var a = String(ymd || '').split('-'); return a.length === 3 ? Number(a[2]) + ' ' + BULAN_[Number(a[1]) - 1] + ' ' + a[0] : ''; }
 /** periode yang sedang aktif (menu Periode Giveaway) */
 function activePeriodObj_() { var lb = periodeText_(set_('PERIODE_KE'), set_('PERIODE_TAHUN')); return periods_().filter(function (p) { return p.label === lb; })[0] || null; }
@@ -1619,6 +1625,7 @@ function adminPeriodSave(list, activeLabel) {
   var D = /^\d{4}-\d{2}-\d{2}$/, seen = {};
   var clean = (list || []).map(function (p) {
     var x = { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai || ''), selesai: String(p.selesai || ''), umumkan: String(p.umumkan || '') }, lb = periodeText_(x.ke, x.tahun);
+    if (!x.umumkan && D.test(x.selesai)) x.umumkan = kerjaPlus_(x.selesai, 10);   // kosong -> otomatis 10 hari kerja setelah selesai
     if (x.umumkan && !D.test(x.umumkan)) throw new Error(lb + ': tanggal pengumuman pemenang tidak valid.');
     if (x.umumkan && x.umumkan < x.selesai) throw new Error(lb + ': tanggal pengumuman pemenang sebaiknya setelah periode selesai.');
     if (!(x.ke >= 1) || !(x.tahun >= 2000) || !D.test(x.mulai) || !D.test(x.selesai)) throw new Error('Lengkapi periode ke-, tahun, dan tanggal (' + lb + ').');

@@ -303,6 +303,7 @@ input[type=color]{width:46px;height:40px;padding:3px;border-radius:12px;cursor:p
 body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{display:none!important}
 .ak-form{display:grid;grid-template-columns:1fr 220px auto;gap:10px;align-items:center}@media(max-width:700px){.ak-form{grid-template-columns:1fr}}
 .ak-role{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;display:inline-block}.ak-admin{background:#EDE7F6;color:#4A2C8A}.ak-survei{background:#E3F0FB;color:#1D4F7A}.ak-baca{background:#EEF1F4;color:#44515E}
+.auto-hl{box-shadow:0 0 0 3px #FFD166!important;transition:box-shadow .3s}
 </style>
 </head>
 <body>
@@ -914,9 +915,26 @@ function perDraw() {
       '<td><input type="date" data-f="selesai" data-i="' + i + '" value="' + esc(p.selesai) + '"></td><td><input type="date" data-f="umumkan" data-i="' + i + '" value="' + esc(p.umumkan || '') + '"></td><td>' + fmt(p.valid) + '</td><td><button class="trash" title="Hapus periode" onclick="perDel(' + i + ')">' + TRASH + '</button></td></tr>';
   });
   $('per-t').innerHTML = h + (PER.list.length ? '' : '<tr><td colspan="8" class="loading">Belum ada periode. Klik "+ Tambah periode".</td></tr>') + '</tbody>';
-  [].forEach.call($('per-t').querySelectorAll('input[data-f]'), function (x) { x.onchange = function () { PER.list[+x.dataset.i][x.dataset.f] = x.type === 'number' ? +x.value : x.value; perPreview(); }; });
+  if (!$('per-auto')) $('per-t').insertAdjacentHTML('afterend', '<p class="muted" id="per-auto" style="font-size:12.5px;margin:8px 2px 0">Tanggal <b>Pengumuman pemenang</b> terisi otomatis <b>10 hari kerja</b> setelah tanggal Selesai (Sabtu &amp; Minggu tidak dihitung). Masih bisa diubah manual, misalnya bila ada tanggal merah. Setelah Simpan, tanggalnya langsung tampil di halaman survei.</p>');
+  [].forEach.call($('per-t').querySelectorAll('input[data-f]'), function (x) { x.onchange = function () {
+    var p = PER.list[+x.dataset.i]; p[x.dataset.f] = x.type === 'number' ? +x.value : x.value;
+    // tanggal selesai diisi -> pengumuman pemenang otomatis 10 hari kerja sesudahnya (Sabtu & Minggu dilewati); tetap bisa diubah manual
+    if (x.dataset.f === 'selesai' && x.value) {
+      p.umumkan = kerjaPlus(x.value, PER_HARI_KERJA);
+      var u = $('per-t').querySelector('input[data-f="umumkan"][data-i="' + x.dataset.i + '"]'); if (u) { u.value = p.umumkan; u.classList.add('auto-hl'); setTimeout(function () { u.classList.remove('auto-hl'); }, 1600); }
+      toast('Pengumuman pemenang otomatis: ' + tglP(p.umumkan) + ' (' + PER_HARI_KERJA + ' hari kerja setelah selesai)');
+    }
+    perPreview();
+  }; });
   [].forEach.call($('per-t').querySelectorAll('input[name=per-act]'), function (x) { x.onchange = perPreview; });
   perPreview();
+}
+var PER_HARI_KERJA = 10;
+/** Tambah n hari kerja (Senin–Jumat) ke tanggal yyyy-mm-dd. */
+function kerjaPlus(ymd, n) {
+  var d = new Date(ymd + 'T12:00:00Z'); if (isNaN(d)) return '';
+  while (n > 0) { d = new Date(d.getTime() + 864e5); var w = d.getUTCDay(); if (w !== 0 && w !== 6) n--; }
+  return d.toISOString().slice(0, 10);
 }
 function tglP(ymd) { var B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], a = String(ymd || '').split('-'); return a.length === 3 ? +a[2] + ' ' + B[+a[1] - 1] + ' ' + a[0] : ''; }
 function perPreview() {
