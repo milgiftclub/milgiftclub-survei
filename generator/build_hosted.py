@@ -68,7 +68,7 @@ BOOT = r'''<script src="%(cfgpath)s"></script>
     window.__startSurvey(CFG);
     var tries = 0;
     (function load() {
-      apiCall('config', [FIXED_VARIANT, src]).then(function (cfg) {
+      apiCall('config', [FIXED_VARIANT, src]).then(function (cfg) { try { document.body.classList.toggle('kup-on', !!(cfg && cfg.kuponAktif)); } catch (e) {}
         // dari server hanya diambil status buka/tutup & pengaturan kuota (tampilan tidak berubah)
         CFG.open = cfg.open; CFG.funnelAll = cfg.funnelAll; CFG.high = cfg.high || CFG.high;
         // periode & tanggal tutup selalu mengikuti Pengaturan Dashboard

@@ -131,7 +131,8 @@
 
   <div class="now" id="now"><b class="t">Periode yang sedang berjalan</b><div class="r"><span>Memuat informasi periode…</span></div></div>
 
-  <div id="skb">  <div class="sk">
+  <div id="skb"><style>.k-on{display:none}.kup-on .k-on{display:block}.kup-on span.k-on{display:inline}.kup-on .k-off{display:none}</style>
+  <div class="sk">
     <h2>1. Penyelenggara</h2>
     <p>Giveaway ini diselenggarakan oleh MIL Gift Club melalui akun Instagram resmi <b>{IG}</b> (selanjutnya disebut "Penyelenggara"). Giveaway ini tidak disponsori, didukung, atau dikelola oleh Instagram maupun Meta.</p>
 
@@ -171,6 +172,7 @@
     </ol>
     <p>Akun dengan jawaban yang tidak sah karena diisi asal-asalan dapat diblokir dari survei dan giveaway berikutnya. Permohonan pembukaan akses dapat dikirim ke <a href="mailto:{EMAIL}">{EMAIL}</a>. Pelanggaran setelah akses dibuka akan dikenai penangguhan selama {SUSP} bulan.</p>
 
+    <div class="k-on">
     <h2>6. Kupon dan Kesempatan Menang</h2>
     <ol>
       <li>Setiap survei MIL Gift Club yang diisi dengan jawaban sah bernilai 1 (satu) sampai 3 (tiga) kupon, sesuai panjang survei. Nilai kupon tercantum di daftar survei.</li>
@@ -193,9 +195,26 @@
       <li>Kupon dari jawaban yang kemudian dinyatakan tidak sah dibatalkan, dan penukaran yang memakai kupon tersebut dapat ditolak.</li>
     </ol>
 
+    </div>
+    <div class="k-off">
+    <h2>6. Kesempatan Menang</h2>
+    <ol>
+      <li>Setiap survei MIL Gift Club yang diisi dengan jawaban sah memberi 1 (satu) sampai 3 (tiga) kesempatan undian, sesuai panjang survei. Jumlahnya tercantum di daftar survei.</li>
+      <li>Kesempatan undian yang diperoleh dalam suatu periode berlaku untuk undian periode tersebut: makin banyak kesempatan, makin besar peluang menang.</li>
+      <li>Setiap survei hanya dapat diisi satu kali per orang dalam satu ronde survei. Isian ulang pada survei yang sama tidak menambah kesempatan undian.</li>
+      <li>Peserta diidentifikasi melalui nomor WhatsApp dan username Instagram. Kesempatan undian yang diperoleh dengan beberapa akun atau nomor milik orang yang sama dapat dibatalkan.</li>
+      <li>Jumlah kesempatan undian dapat diperiksa di halaman depan survei dan halaman <a href="{CEK}" target="_blank" rel="noopener">Cek Status Giveaway</a>.</li>
+      <li>Setiap orang hanya dapat memenangkan satu hadiah undian dalam satu periode.</li>
+    </ol>
+
+    <h2>7. Hadiah Tambahan</h2>
+    <ol>
+      <li>Program hadiah tambahan di luar undian, bila ada, akan diumumkan melalui akun Instagram {IG} beserta syarat dan ketentuannya.</li>
+    </ol>
+    </div>
     <h2>8. Pengundian dan Verifikasi</h2>
     <ol>
-      <li>Pemenang dipilih secara acak oleh sistem dari peserta yang jawabannya sah dan telah memenuhi syarat komentar serta <i>tag</i> teman, dengan peluang sebanding jumlah kupon yang dimiliki.</li>
+      <li>Pemenang dipilih secara acak oleh sistem dari peserta yang jawabannya sah dan telah memenuhi syarat komentar serta <i>tag</i> teman, dengan peluang sebanding jumlah <span class="k-on">kupon</span><span class="k-off">kesempatan undian</span> yang dimiliki.</li>
       <li>Syarat <i>follow</i>, <i>like</i>, dan membagikan ke Instagram Story diverifikasi oleh Penyelenggara saat pemenang dihubungi. Pemenang wajib dapat menunjukkan bukti, misalnya tangkapan layar Instagram Story, apabila diminta.</li>
       <li>Pemenang yang tidak memenuhi salah satu syarat dinyatakan gugur dan digantikan melalui pengundian ulang.</li>
       <li>Keputusan Penyelenggara bersifat final dan tidak dapat diganggu gugat.</li>
@@ -261,7 +280,7 @@
   }
   if (!API) { document.getElementById('now').style.display = 'none'; return; }
   fetch(API, { method: 'POST', body: JSON.stringify({ fn: 'config', args: ['v1', 'sk'] }) }).then(function (x) { return x.text(); }).then(function (t) {
-    var j = JSON.parse(t); if (!j.ok) throw 0; show(j.data);
+    var j = JSON.parse(t); if (!j.ok) throw 0; try { document.body.classList.toggle('kup-on', !!j.data.kuponAktif); } catch (e) {} show(j.data);
   }).catch(function () { document.getElementById('now').innerHTML = '<b class="t">Periode yang sedang berjalan</b><div class="r"><span>Lihat informasi periode, hadiah, dan tanggal pengumuman pada halaman survei atau Instagram ' + esc(T.IG_HANDLE || '@milgiftclub') + '.</span></div>'; });
 })();
 </script>

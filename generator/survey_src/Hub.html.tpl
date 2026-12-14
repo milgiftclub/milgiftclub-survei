@@ -83,13 +83,13 @@ var SK_HTML = __SK_JSON__;
     if (ST.step === 'o1') {
       nb.textContent = 'Mulai';
       app.innerHTML = '<div class="section">Selamat datang</div>' + promo() +
-        '<p class="intro">Terima kasih sudah mau berbagi pengalaman belanja online kamu. Setelah setuju, kamu bisa memilih survei yang ingin diisi. <b>Setiap survei yang diisi dengan serius memberi 1–3 kupon</b>. Kupon menambah peluang undian dan bisa ditukar hadiah dari katalog.</p>' +
+        '<p class="intro">Terima kasih sudah mau berbagi pengalaman belanja online kamu. Setelah setuju, kamu bisa memilih survei yang ingin diisi. <b>Setiap survei yang diisi dengan serius menambah kesempatan kamu memenangkan hadiah</b>.</p>' +
         '<h1>Apakah Anda bersedia mengikuti survei ini?</h1>' + skBox() + '<div id="body"><div class="opts">' +
         ['Ya, saya setuju dan bersedia mengikuti survei', 'Tidak bersedia'].map(function (t, i) { return '<label class="opt' + (ST.ok === (i === 0) ? ' on' : '') + '" data-i="' + i + '"><input type="radio" name="o1"' + (ST.ok === (i === 0) ? ' checked' : '') + '><span>' + t + '</span></label>'; }).join('') + '</div></div><div class="err" id="err"></div>';
       [].forEach.call(app.querySelectorAll('label.opt'), function (l) { l.onclick = function (e) { e.preventDefault(); ST.ok = l.dataset.i === '0'; [].forEach.call(app.querySelectorAll('label.opt'), function (x) { x.classList.toggle('on', x === l); x.querySelector('input').checked = x === l; }); $('err').textContent = ''; }; });
     } else if (ST.step === 'ig') {
       nb.textContent = 'Lanjut';
-      app.innerHTML = '<div class="section">Akun kamu</div><h1>Tuliskan username Instagram Anda</h1><p class="hint">Dipakai untuk melihat survei mana yang sudah kamu isi, menghitung kupon, dan verifikasi giveaway.</p>' +
+      app.innerHTML = '<div class="section">Akun kamu</div><h1>Tuliskan username Instagram Anda</h1><p class="hint">Dipakai untuk melihat survei mana yang sudah kamu isi, menghitung kesempatan undian, dan verifikasi giveaway.</p>' +
         '<div id="body"><input type="text" id="igv" placeholder="@usernamekamu" autocomplete="off" value="' + esc(ST.ig) + '"></div><div class="err" id="err"></div><div class="wait" id="wait"></div>';
       $('igv').onkeydown = function (e) { if (e.key === 'Enter') next(); };
     } else if (ST.step === 'bye') {
@@ -103,21 +103,25 @@ var SK_HTML = __SK_JSON__;
     var my = (list.n = (list.n || 0) + 1);
     var show = function (d, checking) {
       var todo = d.list.filter(function (x) { return !x.done; }).length;
-      var h = '<div class="section">Pilih survei</div><h1>Halo ' + esc(ST.ig) + '! Survei mana yang mau kamu isi?</h1>' +
+      // sistem kupon belum dibuka (KUPON_AKTIF): responden hanya melihat kesempatan undian
+      var K = !!d.kuponAktif, KW = K ? 'kupon' : 'kesempatan undian'; document.body.classList.toggle('kup-on', K);
+      var h = '<div class="section">Pilih survei</div><h1>Halo ' + esc(ST.ig) + '! Survei mana yang mau kamu isi?</h1>' + (!K ?
+        '<div class="kup"><div class="kup-h"><div class="kup-t"><span class="kup-ic">🎯</span><span><b>Kesempatan undian kamu</b><small>' + esc(d.periode || 'periode ini') + '</small></span></div><div class="kn">' + (checking ? '…' : d.kupon) + '<small>kali</small></div></div>' +
+          '<p>' + (checking ? 'Memeriksa survei yang sudah kamu isi…' : 'Setiap survei valid menambah kesempatan kamu memenangkan hadiah utama. ' + (todo ? 'Isi <b>' + todo + ' survei lagi</b> untuk menambah kesempatan.' : 'Semua survei yang dibuka sudah kamu isi. Terima kasih!')) + '</p></div>' :
         '<div class="kup"><div class="kup-h"><div class="kup-t"><span class="kup-ic">🎟️</span><span><b>Kupon kamu</b><small>saldo yang bisa dipakai</small></span></div><div class="kn">' + (checking ? '…' : d.saldo ? d.saldo.sisa : d.kupon) + '<small>kupon</small></div></div><div>' +
           '<div class="kup-x">✨ <b>Dobel kesempatan!</b> Selain berpeluang memenangkan hadiah utama, kupon kamu juga bisa ditukar dengan <b>hadiah menarik dari brand lokal pilihan</b>, hasil kurasi kami. Makin banyak survei, makin banyak hadiah yang bisa kamu bawa pulang 🎁</div>' +
           '<p>' + (checking ? 'Memeriksa survei yang sudah kamu isi…' : d.kupon + ' kupon ikut undian ' + esc(d.periode || 'periode ini') + ', dan saldo kupon bisa langsung ditukar hadiah di bawah. ' + (todo ? 'Isi <b>' + todo + ' survei lagi</b> untuk menambah kupon.' : 'Semua survei yang dibuka sudah kamu isi. Terima kasih!') +
-          (d.saldo && d.saldo.segera ? '<br>⏳ <b>' + d.saldo.segera.n + ' kupon</b> hangus pada ' + esc(d.saldo.segera.tgl) + ' (kupon berlaku ' + d.saldo.berlaku + ' bulan).' : '') + (d.saldo && d.saldo.hangus ? '<br><span style="opacity:.8">' + d.saldo.hangus + ' kupon sudah hangus.</span>' : '')) + '</p></div></div>';
+          (d.saldo && d.saldo.segera ? '<br>⏳ <b>' + d.saldo.segera.n + ' kupon</b> hangus pada ' + esc(d.saldo.segera.tgl) + ' (kupon berlaku ' + d.saldo.berlaku + ' bulan).' : '') + (d.saldo && d.saldo.hangus ? '<br><span style="opacity:.8">' + d.saldo.hangus + ' kupon sudah hangus.</span>' : '')) + '</p></div></div>');
       var NP = !checking && d.needProfil && d.profil, igq = 'ig=' + encodeURIComponent(ST.ig.replace(/^@/, '')) + '&ok=1&src=' + encodeURIComponent(SRC);
-      if (NP) h += '<div class="pf-b"><b>👋 Mulai dari ' + esc(d.profil.name) + '</b><p>Isi sekali saja (±' + (d.profil.est || 4) + ' menit, +' + (d.profil.kupon || 1) + ' kupon). Setelah itu semua survei lain langsung bisa kamu isi tanpa mengisi data diri lagi.</p></div>';
+      if (NP) h += '<div class="pf-b"><b>👋 Mulai dari ' + esc(d.profil.name) + '</b><p>Isi sekali saja (±' + (d.profil.est || 4) + ' menit, +' + (d.profil.kupon || 1) + ' ' + KW + '). Setelah itu semua survei lain langsung bisa kamu isi tanpa mengisi data diri lagi.</p></div>';
       h += d.list.map(function (x) {
         var u = x.link + (x.link.indexOf('?') < 0 ? '?' : '&') + igq;
         // belum punya profil: survei lain lewat Survei Profil dulu, lalu otomatis kembali ke survei pilihan
         if (NP && !x.profil && !x.done) u = d.profil.link + (d.profil.link.indexOf('?') < 0 ? '?' : '&') + igq + '&lanjut=' + encodeURIComponent(x.link);
         return '<a class="sv' + (x.done ? ' done' : '') + (x.profil && NP ? ' pf' : '') + '" href="' + esc(u) + '"><div class="t"><b>' + (x.done ? '✓ ' : '') + (x.profil && NP ? '⭐ ' : '') + esc(x.name) + '</b><small>' + esc(x.desc) + '</small>' +
-          '<div class="m">' + (x.done ? 'Sudah diisi' + (x.valid ? '' : ' · tidak valid') : '±' + x.est + ' menit · +' + (x.nilai || 1) + ' kupon') + '</div></div><span class="go">' + (x.done ? '✓ Selesai' : x.profil && NP ? 'Mulai di sini →' : NP ? 'Profil dulu →' : 'Mulai →') + '</span></a>';
+          '<div class="m">' + (x.done ? 'Sudah diisi' + (x.valid ? '' : ' · tidak valid') : '±' + x.est + ' menit · +' + (x.nilai || 1) + ' ' + KW) + '</div></div><span class="go">' + (x.done ? '✓ Selesai' : x.profil && NP ? 'Mulai di sini →' : NP ? 'Profil dulu →' : 'Mulai →') + '</span></a>';
       }).join('') + (d.list.length ? '' : '<p class="intro">Belum ada survei yang dibuka. Pantau Instagram ' + esc(IGH()) + ' ya!</p>');
-      if (!checking && d.katalog && d.katalog.length) {
+      if (K && !checking && d.katalog && d.katalog.length) {
         var sisa = d.saldo ? d.saldo.sisa : 0;
         h += '<div class="section" style="margin-top:22px">Tukar kupon</div><h2 class="kt-h">🎁 Tukar kupon dengan hadiah</h2>' + d.katalog.map(function (k) {
           var bisa = sisa >= k.kupon && k.stok > 0;

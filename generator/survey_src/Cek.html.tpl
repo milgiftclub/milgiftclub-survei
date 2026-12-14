@@ -57,6 +57,7 @@ __STYLE__
     $('go').disabled = true; $('go').textContent = '…';
     $('out').innerHTML = '<div class="wait on"><i></i><span>Tunggu sesaat, kami sedang mengecek data kamu…</span></div>';
     api('giveawayStatus', [v]).then(function (d) {
+      var K = !!d.kuponAktif, KW = K ? 'kupon' : 'kesempatan undian';
       $('go').disabled = false; $('go').textContent = 'Cek';
       if (!d.ok) { $('out').innerHTML = ''; $('err').textContent = d.msg || 'Gagal mengecek'; return; }
       var h = '<div class="ck"><h2>Syarat giveaway ' + esc(d.ig) + '</h2>', kurang = [];
@@ -64,7 +65,7 @@ __STYLE__
       if (d.blocked) { h += item('⛔', 'Akun sedang ' + (d.blocked.state === 'suspend' ? 'disuspend' : 'diblokir'), 'Karena riwayat jawaban asal-asalan' + (d.blocked.until ? ', sampai ' + esc(d.blocked.until) : '') + '. Hubungi ' + esc(d.blocked.email) + ' untuk membuka akses.'); kurang.push('akses akun'); }
       if (!d.surveys.length) { h += item('❌', 'Isi survei', 'Belum ada survei yang terisi dengan username ini. Pastikan username sama persis dengan yang kamu tulis di survei.'); kurang.push('isi survei'); }
       else {
-        var sv = d.surveys.map(function (x) { return (x.valid ? '✅ ' : '❌ ') + esc(x.name) + (x.kupon ? ' <span class="kp">+' + (x.nilai || 1) + ' kupon</span>' : '') + (x.reason ? ' — ' + esc(x.reason) : ''); }).join('<br>');
+        var sv = d.surveys.map(function (x) { return (x.valid ? '✅ ' : '❌ ') + esc(x.name) + (x.kupon ? ' <span class="kp">+' + (x.nilai || 1) + ' ' + KW + '</span>' : '') + (x.reason ? ' — ' + esc(x.reason) : ''); }).join('<br>');
         h += item(d.surveyOk ? '✅' : '❌', 'Isi survei', sv); if (!d.surveyOk && !d.blocked) kurang.push('survei yang valid');
       }
       // 2. komentar + tag
@@ -80,11 +81,12 @@ __STYLE__
         : '<div class="verdict no">Masih ada yang kurang: ' + esc(kurang.join(', ') || 'syarat di atas') + '. Lengkapi dulu supaya bisa ikut diundi.</div>';
       // kupon & survei lain
       var per = esc(d.periodeAktif || 'periode ini');
-      h += '<div class="kupon"><div class="kn">🎟️ ' + (d.kupon || 0) + '</div><div><b>Kupon undian kamu di ' + per + '</b><p>Setiap survei valid bernilai 1–3 kupon sesuai panjang survei. Makin banyak kupon, makin besar peluang menang, dan kupon bisa ditukar hadiah di halaman depan.</p></div></div>';
+      h += (K ? '<div class="kupon"><div class="kn">🎟️ ' + (d.kupon || 0) + '</div><div><b>Kupon undian kamu di ' + per + '</b><p>Setiap survei valid bernilai 1–3 kupon sesuai panjang survei. Makin banyak kupon, makin besar peluang menang, dan kupon bisa ditukar hadiah di halaman depan.</p></div></div>'
+        : '<div class="kupon"><div class="kn">🎯 ' + (d.kupon || 0) + '</div><div><b>Kesempatan undian kamu di ' + per + '</b><p>Setiap survei valid memberi 1–3 kesempatan undian sesuai panjang survei. Makin banyak kesempatan, makin besar peluang menang.</p></div></div>');
       if (d.surveiLain && d.surveiLain.length) {
-        h += '<div class="ck"><h2>Tambah kupon: isi survei lainnya</h2>' + d.surveiLain.map(function (x) {
+        h += '<div class="ck"><h2>Tambah ' + KW + ': isi survei lainnya</h2>' + d.surveiLain.map(function (x) {
           var u = String(x.link || ''); u += (u.indexOf('?') < 0 ? '?' : '&') + 'src=cek';
-          return '<a class="more" href="' + esc(u) + '" target="_blank" rel="noopener"><span>' + esc(x.name) + '</span><b>' + (x.kupon === false ? 'Isi ulang (ronde baru) →' : 'Isi survei · +' + (x.nilai || 1) + ' kupon →') + '</b></a>';
+          return '<a class="more" href="' + esc(u) + '" target="_blank" rel="noopener"><span>' + esc(x.name) + '</span><b>' + (x.kupon === false ? 'Isi ulang (ronde baru) →' : 'Isi survei · +' + (x.nilai || 1) + ' ' + KW + ' →') + '</b></a>';
         }).join('') + '</div>';
       } else if (d.surveys.length) h += '<p class="small">Kamu sudah mengisi semua survei yang sedang dibuka. Pantau Instagram ' + esc(IGH) + ' untuk survei berikutnya.</p>';
       if (d.periode) h += '<p class="small">' + esc(d.periode) + '. Status diperbarui berkala; hasil akhir ditentukan saat verifikasi pemenang.</p>';

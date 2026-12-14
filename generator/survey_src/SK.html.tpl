@@ -55,7 +55,7 @@ __STYLE__
   }
   if (!API) { document.getElementById('now').style.display = 'none'; return; }
   fetch(API, { method: 'POST', body: JSON.stringify({ fn: 'config', args: ['v1', 'sk'] }) }).then(function (x) { return x.text(); }).then(function (t) {
-    var j = JSON.parse(t); if (!j.ok) throw 0; show(j.data);
+    var j = JSON.parse(t); if (!j.ok) throw 0; try { document.body.classList.toggle('kup-on', !!j.data.kuponAktif); } catch (e) {} show(j.data);
   }).catch(function () { document.getElementById('now').innerHTML = '<b class="t">Periode yang sedang berjalan</b><div class="r"><span>Lihat informasi periode, hadiah, dan tanggal pengumuman pada halaman survei atau Instagram ' + esc(T.IG_HANDLE || '@milgiftclub') + '.</span></div>'; });
 })();
 </script>

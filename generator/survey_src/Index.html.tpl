@@ -639,7 +639,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     var nav = document.getElementById('nav'); if (nav) nav.style.display = 'none';
     app.innerHTML = '<div class="section">Peringatan</div><h1>Kami mendeteksi kamu mengisi survei asal-asalan</h1>' +
       '<p class="intro">Sistem kami melihat kamu ' + flags.map(function (x) { return why[x]; }).join(', dan ') + '. Jawaban yang serius penting untuk riset ini.</p>' +
-      '<p class="intro">Silakan <b>ulangi pengisian survei</b> dengan membaca setiap pertanyaan, atau keluar. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak mendapat kupon, dan akun bisa diblokir dari giveaway.</p>' +
+      '<p class="intro">Silakan <b>ulangi pengisian survei</b> dengan membaca setiap pertanyaan, atau keluar. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak dihitung untuk hadiah, dan akun bisa diblokir dari giveaway.</p>' +
       '<div class="ctas"><a class="cta" href="#" id="cl-retry">Ulangi pengisian survei</a><a class="cta cta2" href="#" id="cl-leave">Keluar</a></div>';
     document.getElementById('cl-retry').onclick = function (e) { e.preventDefault(); if (nav) nav.style.display = ''; retry(); };
     document.getElementById('cl-leave').onclick = function (e) { e.preventDefault(); leave(); };
@@ -702,7 +702,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     var ig = String(ST.a.Z2 || '').replace(/^@/, ''), src = CFG.src || 'langsung', back = location.origin + location.pathname + '?src=' + encodeURIComponent(src);
     var u = pf.link + (pf.link.indexOf('?') < 0 ? '?' : '&') + 'ig=' + encodeURIComponent(ig) + '&ok=1&src=' + encodeURIComponent(src) + '&lanjut=' + encodeURIComponent(back);
     finish('Satu langkah dulu, ya!', 'Sebelum mengisi survei ini, isi dulu ' + pf.name + ' (±' + (pf.est || 4) + ' menit). Cukup sekali saja: setelah itu kamu langsung kembali ke survei ini dan tidak perlu mengisi data diri lagi di survei mana pun.', '',
-      '<div class="ctas"><a class="cta" href="' + esc(u) + '">Isi ' + esc(pf.name) + ' · +' + (pf.kupon || 1) + ' kupon →</a></div>');
+      '<div class="ctas"><a class="cta" href="' + esc(u) + '">Isi ' + esc(pf.name) + ' · +' + (pf.kupon || 1) + (pf.kuponAktif ? ' kupon' : ' kesempatan undian') + ' →</a></div>');
   }
   function endSudahProfil() {
     clearSave();

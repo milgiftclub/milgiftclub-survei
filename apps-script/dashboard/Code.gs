@@ -96,6 +96,7 @@ var SET_DEFAULTS = [
   ['LINK_V2', WEB_URL + 'fokus/', 'Link survei Fashion Wanita, Tas & Aksesori, Hijab'],
   ['API_KEY', '', 'Kunci API untuk ATLAS (buat dari Dashboard > API)'],
   ['LINK_SURVEI_BARU', WEB_URL + 's/?id=', 'Awal link survei yang dibuat dari Dashboard (diikuti ID survei)'],
+  ['KUPON_AKTIF', false, 'Sistem kupon (saldo kupon, katalog & tukar hadiah, bonus tag) tampil untuk responden. Saat tidak aktif, responden hanya melihat kesempatan undian.'],
   ['SURVEI_PROFIL', '', 'ID Survei Profil. Responden baru wajib mengisinya dulu sebelum survei lain; responden yang sudah punya profil langsung ke survei pilihannya. Kosongkan untuk mematikan.'],
   ['ANTHROPIC_API_KEY', '', 'Kunci API Claude (console.anthropic.com) untuk fitur "Minta AI" di Buat Survei. Kosong = fitur AI mati'],
   ['AI_MODEL', 'claude-sonnet-5-5', 'Model Claude yang dipakai untuk menyusun survei'],
@@ -207,6 +208,7 @@ function isOpen_(variant) {
 
 function publicConfig_(variant, src) {
   return {
+    kuponAktif: kuponAktif_(),
     open: isOpen_(String(variant || '').toLowerCase() === 'v2' ? 'v2' : 'v1'),
     announce: announceText_(),
     privacy: CONFIG.PRIVACY_URL,
@@ -792,10 +794,11 @@ function lookupIgRaw_(ig, variant) {
 }
 // ---------- Survei Profil (wajib lebih dulu untuk responden baru) ----------
 /** Survei Profil yang aktif (dibuka) atau null. */
+function kuponAktif_() { return bool_(set_('KUPON_AKTIF')); }
 function profilSurvey_() {
   var id = String(set_('SURVEI_PROFIL') || '').trim(); if (!id) return null;
   var c = customById_(id); if (!c || c.status !== 'Dibuka' || closed_(c.schema.tutup)) return null;
-  return { v: c.id, name: c.name, link: customLink_(c.id), kupon: kuponOf_(c.id), est: Number(c.schema.estimasi) || 4 };
+  return { v: c.id, name: c.name, link: customLink_(c.id), kupon: kuponOf_(c.id), est: Number(c.schema.estimasi) || 4, kuponAktif: kuponAktif_() };
 }
 /** Sudah pernah mengirim Survei Profil (status apa pun selain diblokir) -> tidak diarahkan lagi, supaya tidak berputar. */
 function profilTried_(fx, rows, pid) {
@@ -2314,7 +2317,7 @@ function giveawayStatusRaw_(ig) {
     var c = x.custom ? customById_(x.v) : null;
     return !(c && c.schema && (c.schema.giveaway === false || (c.schema.brand && c.schema.brand.mode === 'client')));
   }).map(function (x) { return { name: x.name + (x.ronde > 1 ? ' (ronde ' + x.ronde + ')' : ''), link: x.link, kupon: !kp[x.v], nilai: kuponOf_(x.v) }; });
-  return { ok: true, ig: '@' + n, blocked: acc.state !== 'ok' ? { state: acc.state, until: acc.until ? fmt_(acc.until) : '', email: set_('EMAIL_BUKA_AKSES') } : null,
+  return { ok: true, ig: '@' + n, kuponAktif: kuponAktif_(), blocked: acc.state !== 'ok' ? { state: acc.state, until: acc.until ? fmt_(acc.until) : '', email: set_('EMAIL_BUKA_AKSES') } : null,
     surveys: surveys, surveyOk: surveyOk, komentar: komentar, periode: mainPeriode_('v1').label, kupon: kupon, periodeAktif: per, surveiLain: lain, posts: String(set_('IG_POST_GIVEAWAY') || '').split(/[\s,]+/).filter(String),
     eligible: surveyOk && (komentar.state === 'ok' || komentar.state === 'manual') };
 }
@@ -2507,7 +2510,7 @@ function getSurvey(id, preview) {
   var sch = JSON.parse(JSON.stringify(c.schema)), cp = customPeriode_(c);
   sch.periode = cp.periode; sch.periodeLabel = cp.label; if (cp.announce) sch.announce = cp.announce;
   sch.skInfo = { minTag: num_('IG_MIN_TAG') || 3, emailAkses: set_('EMAIL_BUKA_AKSES') || '', suspendBulan: num_('SUSPEND_BULAN') || 6 };
-  return { id: c.id, name: c.name, status: c.status, open: preview ? true : isOpen_(c.id), preview: !!preview, schema: sch, brand: br, tutupLewat: closed_(c.schema.tutup),
+  return { id: c.id, name: c.name, status: c.status, kuponAktif: kuponAktif_(), open: preview ? true : isOpen_(c.id), preview: !!preview, schema: sch, brand: br, tutupLewat: closed_(c.schema.tutup),
     giveaway: { periodeLabel: mainPeriode_('v1').label, hadiahUtama: CONFIG.HADIAH_UTAMA, hadiah: CONFIG.HADIAH, periode: mainPeriode_('v1').periode, announce: announceText_(), ig: CONFIG.IG_HANDLE, langkah: CONFIG.LANGKAH_PENUTUP, pesanPenutup: CONFIG.PESAN_PENUTUP } };
 }
 
@@ -6870,6 +6873,14 @@ var TUGAS_SEKALI = [
     CUSTOM_MEMO_ = null; try { cacheDel_('custom:list'); } catch (e) {}
     hasil.push(periodeAutoSave_() || 'periode tetap');
     return hasil;
+  } },
+  { id: '2026-12-14-periode1-dua-survei', run: function () {
+    // Periode 1: hanya Semua Kategori & Fashion Wanita yang aktif; survei lain (termasuk Survei Profil) dinonaktifkan, tidak dihapus
+    var hasil = []; CUSTOM_MEMO_ = null;
+    customSurveys_().forEach(function (c) { if (c.status === 'Dibuka') { setCustomStatus_(c.id, 'Ditutup'); hasil.push(c.name); } });
+    var o = {}; ['V1', 'V2'].forEach(function (k) { if (!bool_(set_('SURVEY_OPEN_' + k))) o['SURVEY_OPEN_' + k] = true; }); if (Object.keys(o).length) { saveSettings_(o); hasil.push('membuka ' + Object.keys(o).join(',')); }
+    CUSTOM_MEMO_ = null; try { cacheDel_('custom:list'); } catch (e) {}
+    return hasil;
   } }
 ];
 /** Pertanyaan template -> pertanyaan survei: id berurutan (prefix + nomor), showIf & {#n} di teks memakai id tsb. */
@@ -6935,7 +6946,7 @@ function hubList(ig) {
         desc: c ? (String(c.schema.intro || '').slice(0, 140) || 'Survei singkat dari MIL Gift Club.') : x.v === 'v2' ? 'Khusus wanita: belanja fashion, tas & aksesori, dan hijab.' : 'Kebiasaan belanja online kamu di berbagai kategori.' };
     });
     if (PF) list.sort(function (a, b) { return (b.profil ? 1 : 0) - (a.profil ? 1 : 0); });
-    return { ok: true, ig: n ? '@' + n : '', needProfil: needProfil, profil: PF, blocked: acc.state !== 'ok' ? { state: acc.state, until: acc.until ? fmt_(acc.until) : '', email: set_('EMAIL_BUKA_AKSES') } : null,
+    return { ok: true, ig: n ? '@' + n : '', kuponAktif: kuponAktif_(), needProfil: needProfil, profil: PF, blocked: acc.state !== 'ok' ? { state: acc.state, until: acc.until ? fmt_(acc.until) : '', email: set_('EMAIL_BUKA_AKSES') } : null,
       list: list, kupon: acc.state === 'ok' ? Object.keys(kp).reduce(function (t, v) { return t + kuponOf_(v); }, 0) : 0, periode: per,
       saldo: n && acc.state === 'ok' ? kuponSaldoFast_(n, earned) : null, katalog: katalogFast_(),
       tukar: n ? tukarMine_(n).slice().reverse().map(function (t) { var o = JSON.parse(JSON.stringify(t)); o.resi = ''; if (o.kurir) o.kurir.lacak = ''; return o; }) : [] };   // resi & link lacak hanya setelah verifikasi 4 digit WA
@@ -7090,6 +7101,7 @@ function cekPenerima_(d) {
 }
 /** Responden menukar kupon dengan hadiah. penerima: data baru {nama, hp, alamat, kota, kodepos, simpan} atau 'tersimpan'. */
 function tukarKupon(ig, last4, id, penerima) {
+  if (!kuponAktif_()) return { ok: false, msg: 'Penukaran kupon belum dibuka. Pantau Instagram kami untuk info selanjutnya.' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     return cached_(function () {
@@ -7121,6 +7133,7 @@ function tukarSaya(ig, last4) {
 }
 /** Penerima mengirim link konten yang men-tag akun MIL Gift Club -> admin tinggal cek & setujui (+kupon bonus). */
 function kirimTagLink(ig, last4, tid, link) {
+  if (!kuponAktif_()) return { ok: false, msg: 'Penukaran kupon belum dibuka. Pantau Instagram kami untuk info selanjutnya.' };
   var a = tukarAuth_(ig, last4); if (a.err) return { ok: false, msg: a.err };
   link = String(link || '').trim(); if (!/^https?:\/\/(www\.)?(instagram\.com|tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com)\//i.test(link)) return { ok: false, msg: 'Tempel link postingan Instagram atau TikTok kamu (diawali https://).' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -7162,7 +7175,7 @@ function adminKatalog() {
     try { var names = {}; tukarRows_().forEach(function (r) { names['igrec:' + String(r.instagram).replace(/^@/, '')] = 1; });
       var got = Object.keys(names).length ? CacheService.getScriptCache().getAll(Object.keys(names)) : {}, m = {};
       Object.keys(names).forEach(function (k) { try { m[k.slice(6)] = got[k] ? JSON.parse(got[k]) : null; } catch (e) { m[k.slice(6)] = null; } }); MEMO_.igrec = m; } catch (e) {}
-    return { katalog: katalog_(), tukar: tukarRows_().map(function (r) { var o = {}; TUKAR_COLS.forEach(function (k) { o[k] = iso_(r[k]); }); o._row = r._row; ['nomor_wa', 'hp_penerima', 'kode_pos'].forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]).replace(/^'/, ''); });
+    return { kuponAktif: kuponAktif_(), katalog: katalog_(), tukar: tukarRows_().map(function (r) { var o = {}; TUKAR_COLS.forEach(function (k) { o[k] = iso_(r[k]); }); o._row = r._row; ['nomor_wa', 'hp_penerima', 'kode_pos'].forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]).replace(/^'/, ''); });
         o.batas = r.batas_kirim ? tglId_(r.batas_kirim) : ''; o.telat = !!(r.batas_kirim && ['Menunggu', 'Diproses'].indexOf(String(r.status)) >= 0 && new Date(r.batas_kirim).getTime() < now); o.cek = tukarFlags_(r); return o; }).reverse(),
       bonusTag: num_('BONUS_KUPON_TAG') || 1, hariKerja: num_('KIRIM_HARI_KERJA') || 10, ig: CONFIG.IG_HANDLE, kurir: kurirList_(),
       kupon: { v1: kuponOf_('v1'), v2: kuponOf_('v2') } };

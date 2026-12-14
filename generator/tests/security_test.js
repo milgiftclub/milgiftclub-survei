@@ -1,6 +1,6 @@
 // Uji keamanan API publik: kolom asing ditolak, rumus Sheets dinetralkan, tebakan 4 digit WA dibatasi, resi tersembunyi tanpa verifikasi, tanda kecurangan penukaran
 const { makeEnv } = require('./gsmock'); const assert = require('assert');
-const { ctx, sheets } = makeEnv(); ctx.setup(); global.__viewer = '';
+const { ctx, sheets } = makeEnv(); ctx.setup(); ctx.saveSettings_({ KUPON_AKTIF: true }); /* uji sistem kupon aktif */ global.__viewer = '';
 const api = (fn, args) => JSON.parse(ctx.webApi(fn, args));
 const base = { O1: 'Ya, saya setuju dan bersedia mengikuti survei', QC1: 'Biru', Z1: 'Tidak', S1: '25-34 tahun', S2: 'Wanita' };
 // 1. kolom asing & rumus

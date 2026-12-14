@@ -6,6 +6,7 @@ const base = { O1: 'Ya, saya setuju dan bersedia mengikuti survei', QC1: 'Biru',
 ctx.submitResponse({ sid: 'old1', variant: 'v1', answers: Object.assign({}, base, { Z2: '@lama', Z3: '081211110009' }) });   // responden lama, sudah punya profil
 const live = ctx.adminBuilderSave({ name: 'Survei Live Shopping', target: 300, questions: [{ text: 'Seberapa sering kamu nonton live shopping?', type: 'single', options: [{ t: 'Sering' }, { t: 'Jarang' }] }] }, true);
 // tugas sekali jalan membuat Survei Profil & mengaktifkan aturan
+ctx.PropertiesService.getScriptProperties().setProperty('TUGAS_SELESAI', JSON.stringify({ '2026-12-14-periode1-dua-survei': { ok: true, hasil: [] } }));   /* uji Survei Profil saat aktif */
 global.__viewer = ''; ctx.autoSnapshot(); global.__viewer = 'admin@mildigital.id';
 const st = ctx.adminTugasStatus()['2026-11-26-survei-profil']; console.log('tugas:', JSON.stringify(st.hasil)); assert(st.ok);
 ctx.SET_MEMO_ = null; ctx.CUSTOM_MEMO_ = null; const PID = ctx.set_('SURVEI_PROFIL'); assert(PID);

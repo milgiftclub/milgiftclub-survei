@@ -582,6 +582,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 <!-- UNDIAN -->
 <section class="page" id="p-tukar">
   <div class="top"><div><div class="eyebrow">Operasional</div><h1>Tukar Hadiah</h1><p class="desc">Responden mengumpulkan kupon dari survei (1 pendek, 2 panjang, 3 sangat panjang) lalu menukarnya dengan hadiah lewat halaman depan survei. Kupon berlaku 6 bulan, hadiah dikirim maks. 10 hari kerja, dan penerima wajib membuat konten + tag akun IG (bonus 1 kupon). Angka-angka ini bisa diubah di Survei &amp; Pengaturan. Penukaran tidak mengurangi peluang undian.</p></div></div>
+  <div class="tip" id="kt-off" style="display:none;margin-bottom:14px">🔒 <b>Sistem kupon belum dibuka untuk responden.</b> Responden saat ini hanya melihat kesempatan undian; katalog, saldo kupon, dan penukaran disembunyikan. Katalog tetap bisa disiapkan di sini. Untuk membukanya, centang <b>KUPON_AKTIF</b> di <a href="#" onclick="navTo('set');return false">Survei &amp; Pengaturan</a>.</div>
   <div class="card"><div class="pn-top"><h2 style="margin:0">Katalog hadiah</h2><span style="flex:1"></span><span class="muted" id="kt-msg"></span><button class="btn sec sm" onclick="ktAdd()">+ Tambah hadiah</button><button class="btn sm" onclick="ktSave()">Simpan katalog</button></div>
     <div class="tw" style="margin-top:10px"><table id="kt-t"></table></div></div>
   <div class="card" id="vr-card"><div class="pn-top"><h2 style="margin:0">🔐 Verifikasi akun lewat DM Instagram</h2><span style="flex:1"></span><label class="flag"><input type="checkbox" id="vr-all" onchange="vrDraw()"> Tampilkan riwayat</label></div>
@@ -1325,7 +1326,7 @@ var SET;
 var HIDE_SET = ['KUPON_V1', 'KUPON_V2', 'SURVEY_OPEN_V1', 'SURVEY_OPEN_V2', 'TARGET_V1', 'TARGET_V2', 'LINK_V1', 'LINK_V2', 'API_KEY', 'TUTUP_V1', 'TUTUP_V2', 'PERIODE_KE', 'PERIODE_TAHUN', 'PERIODE_LIST', 'RONDE_SURVEI', 'IG_POST_GIVEAWAY', 'IG_MIN_TAG', 'SYARAT_KOMENTAR_WAJIB'];
 // ---------- tukar hadiah ----------
 var KT = null;
-function loadTukar() { $('kt-t').innerHTML = '<tr><td class="loading">Memuat…</td></tr>'; run('adminKatalog').then(function (d) { KT = d; ktDraw(); tkDraw(); }); vrLoad(); krLoad(); }
+function loadTukar() { $('kt-t').innerHTML = '<tr><td class="loading">Memuat…</td></tr>'; run('adminKatalog').then(function (d) { KT = d; $('kt-off').style.display = d.kuponAktif ? 'none' : ''; ktDraw(); tkDraw(); }); vrLoad(); krLoad(); }
 var VR = null;
 function vrLoad() { run('adminVerList').then(function (d) { VR = d; vrDraw(); }); }
 function vrDraw() {
