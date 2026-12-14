@@ -16,7 +16,7 @@ r = ctx.lookupIg('@lama', PID); console.log('lama -> profil:', r.state); assert.
 let h = ctx.hubList('@baru'); console.log('hub baru: needProfil', h.needProfil, '| urutan:', h.list.map(x => x.name).join(' > ')); assert(h.needProfil && h.list[0].v === PID);
 h = ctx.hubList('@lama'); console.log('hub lama: needProfil', h.needProfil, '| daftar:', h.list.map(x => x.name).join(' > ')); assert(!h.needProfil && !h.list.some(x => x.v === PID));
 // UI
-const root = path.join(__dirname, '../../site'); const SP = '/tmp/claude-0/-home-claude/50b0d3e0-1ee4-51c7-ac80-d59da6a08266/scratchpad/';
+const root = path.join(__dirname, '../../site'); const SP = '/home/claude/shots/'; fs.mkdirSync(SP, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('https://milgiftclub.github.io/**', rt => { let u = new URL(rt.request().url()).pathname.replace('/milgiftclub-survei', ''); if (u.endsWith('/')) u += 'index.html'; let body = fs.readFileSync(path.join(root, u), 'utf8');
@@ -73,6 +73,7 @@ const root = path.join(__dirname, '../../site'); const SP = '/tmp/claude-0/-home
   const href = await p.getAttribute('.end a.cta', 'href'); console.log('  tombol ->', href.replace(/^.*\/s\//, 's/').slice(0, 150));
   // hub sesudahnya
   await p.goto('https://milgiftclub.github.io/milgiftclub-survei/?ig=dina&ok=1'); await p.waitForSelector('a.sv', { timeout: 15000 }); await p.waitForTimeout(800);
+  await p.locator('.kup').screenshot({ path: SP + 'kupon_box.png' });
   console.log('hub sesudah: banner', !!(await p.$('.pf-b')), '|', (await p.$$eval('a.sv', x => x.map(a => a.querySelector('b').textContent))).join(' | '));
   console.log('JS errors:', errs); await b.close(); assert(!errs.length); console.log('OK profil_test');
 })();

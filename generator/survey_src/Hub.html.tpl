@@ -14,6 +14,7 @@ __STYLE__
   .sv .m{font-size:12.5px;color:var(--brown2);margin-top:6px;font-weight:700} .sv .go{flex:none;background:var(--coral);color:#fff;font-weight:800;border-radius:14px;padding:10px 14px;font-size:14px}
   .sv.done{background:#F1EFEC;border-color:#E2DDD6;color:#9A928A;pointer-events:none} .sv.done b,.sv.done small{color:#9A928A} .sv.done .go{background:#D9D3CB;color:#7d756d}
   .kup{display:flex;gap:14px;align-items:center;background:var(--yellow-l);border:2px solid var(--yellow);border-radius:18px;padding:14px 16px;margin-top:14px;color:var(--brown)}
+  .kup-x{margin:6px 0 8px;padding:8px 11px;background:#fff;border:1.5px dashed var(--yellow);border-radius:12px;font-size:14px;line-height:1.5;color:var(--brown)}
   .kup .kn{font-family:var(--display);font-size:30px;font-weight:700;flex:none} .kup p{margin:2px 0 0;font-size:14px;color:var(--brown2);line-height:1.45}
   .small{font-size:12.5px;color:var(--brown2);margin-top:14px;line-height:1.5} .small a{color:var(--coral-d);font-weight:800}
   .kt-h{font-family:var(--display);font-size:20px;margin:4px 0 4px;color:var(--brown)}
@@ -99,7 +100,9 @@ var SK_HTML = __SK_JSON__;
     var show = function (d, checking) {
       var todo = d.list.filter(function (x) { return !x.done; }).length;
       var h = '<div class="section">Pilih survei</div><h1>Halo ' + esc(ST.ig) + '! Survei mana yang mau kamu isi?</h1>' +
-        '<div class="kup"><div class="kn">🎟️ ' + (checking ? '…' : d.saldo ? d.saldo.sisa : d.kupon) + '</div><div><b>Kupon kamu</b><p>' + (checking ? 'Memeriksa survei yang sudah kamu isi…' : 'Bisa ditukar hadiah di bawah, dan ' + d.kupon + ' kupon ikut undian ' + esc(d.periode || 'periode ini') + '. ' + (todo ? 'Isi <b>' + todo + ' survei lagi</b> untuk menambah kupon.' : 'Semua survei yang dibuka sudah kamu isi. Terima kasih!') +
+        '<div class="kup"><div class="kn">🎟️ ' + (checking ? '…' : d.saldo ? d.saldo.sisa : d.kupon) + '</div><div><b>Kupon kamu</b>' +
+          '<div class="kup-x">✨ <b>Dobel kesempatan!</b> Selain berpeluang memenangkan hadiah utama, kupon kamu juga bisa ditukar dengan <b>hadiah menarik dari brand lokal pilihan</b>, hasil kurasi kami. Makin banyak survei, makin banyak hadiah yang bisa kamu bawa pulang 🎁</div>' +
+          '<p>' + (checking ? 'Memeriksa survei yang sudah kamu isi…' : d.kupon + ' kupon ikut undian ' + esc(d.periode || 'periode ini') + ', dan saldo kupon bisa langsung ditukar hadiah di bawah. ' + (todo ? 'Isi <b>' + todo + ' survei lagi</b> untuk menambah kupon.' : 'Semua survei yang dibuka sudah kamu isi. Terima kasih!') +
           (d.saldo && d.saldo.segera ? '<br>⏳ <b>' + d.saldo.segera.n + ' kupon</b> hangus pada ' + esc(d.saldo.segera.tgl) + ' (kupon berlaku ' + d.saldo.berlaku + ' bulan).' : '') + (d.saldo && d.saldo.hangus ? '<br><span style="opacity:.8">' + d.saldo.hangus + ' kupon sudah hangus.</span>' : '')) + '</p></div></div>';
       var NP = !checking && d.needProfil && d.profil, igq = 'ig=' + encodeURIComponent(ST.ig.replace(/^@/, '')) + '&ok=1&src=' + encodeURIComponent(SRC);
       if (NP) h += '<div class="pf-b"><b>👋 Mulai dari ' + esc(d.profil.name) + '</b><p>Isi sekali saja (±' + (d.profil.est || 4) + ' menit, +' + (d.profil.kupon || 1) + ' kupon). Setelah itu semua survei lain langsung bisa kamu isi tanpa mengisi data diri lagi.</p></div>';
