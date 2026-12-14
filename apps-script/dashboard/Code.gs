@@ -1283,6 +1283,8 @@ function adminPage_() {
   }
   var t = HtmlService.createTemplateFromFile('Admin');
   t.userEmail = email; t.userRole = role; t.userRoleLabel = PERAN_LABEL[role];
+  // ringkasan ikut dikirim bersama halaman -> Dashboard langsung tampil tanpa menunggu panggilan pertama
+  t.boot = ''; try { t.boot = JSON.stringify(adminSummary(null)).replace(/</g, '\\u003c'); } catch (e) { t.boot = ''; }
   return t.evaluate().setTitle('Dashboard MIL Gift Club').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 function openDashboard() {

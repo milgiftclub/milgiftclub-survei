@@ -693,6 +693,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 <div class="modal" id="m"><div class="card"><div id="m-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
+<script type="application/json" id="boot-data"><?!= boot ?></script>
 <script>
 // data snapshot dikirim terkompres (gzip+base64) -> dibuka di browser
 function unpack(d) {
@@ -717,6 +718,42 @@ function snapRebuild(btn) {
   return step(false).catch(reset);
 }
 var run = function (fn) { var a = [].slice.call(arguments, 1); return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { toast((e && e.message) || 'Gagal'); no(e); })[fn].apply(null, a); }); };
+// ---------- cache baca + muat di latar belakang ----------
+// Data yang hanya dibaca disimpan sebentar di browser (3 menit) dan panggilan yang sama digabung, jadi pindah halaman terasa instan.
+// Setiap perubahan (simpan, hapus, dll.) langsung mengosongkan cache supaya data yang tampil selalu yang terbaru.
+var READ_FNS = { adminSummary: 1, adminAkses: 1, adminBlokList: 1, adminBuilderDefaults: 1, adminBuilderGet: 1, adminCrosstab: 1, adminEligible: 1, adminIgStatus: 1, adminImageGet: 1, adminKatalog: 1, adminKuponRekap: 1, adminPanelData: 1, adminPanelInsight: 1, adminPanelSaved: 1, adminPanelSearch: 1, adminPeople: 1, adminPeriods: 1, adminPerson: 1, adminReport: 1, adminResponseDetail: 1, adminResponses: 1, adminSettings: 1, adminVerList: 1, adminWinners: 1 };
+var NO_CACHE = { adminSimulasiStatus: 1, adminTugasStatus: 1, adminExport: 1, adminPeopleExport: 1, adminCustomStatus: 1 };   // dibaca langsung, tidak disimpan & tidak mengosongkan cache
+var RC = {}, RC_TTL = 180000, runRaw = run, CAPTURE = null;
+run = function (fn) {
+  var a = [].slice.call(arguments, 1), args = arguments;
+  if (CAPTURE) { if (READ_FNS[fn]) CAPTURE.push([fn, a]); return new Promise(function () {}); }
+  if (NO_CACHE[fn]) return runRaw.apply(null, args);
+  if (!READ_FNS[fn]) { RC = {}; var w = runRaw.apply(null, args); w.then(function () { RC = {}; }, function () {}); return w; }
+  var k = fn + '|' + JSON.stringify(a), c = RC[k];
+  if (c && Date.now() - c.t < RC_TTL) return c.s.then(function (x) { return JSON.parse(x); });
+  var p = runRaw.apply(null, args), e = { t: Date.now() };
+  e.s = p.then(function (x) { return JSON.stringify(x === undefined ? null : x); });
+  e.s.catch(function () { if (RC[k] === e) delete RC[k]; });
+  RC[k] = e; return p;
+};
+function rcSeed(fn, a, data) { RC[fn + '|' + JSON.stringify(a)] = { t: Date.now(), s: Promise.resolve(JSON.stringify(data)) }; }
+try { var BOOT = JSON.parse(document.getElementById('boot-data').textContent); if (BOOT && BOOT.surveys) rcSeed('adminSummary', [null], BOOT); } catch (e) {}
+var PF_ON = false;
+function prefetchAll() {
+  if (PF_ON) return; PF_ON = true;
+  var L = { resp: loadResp, report: function () { repInit(); }, ct: function () { ctInit(); }, people: function () { pplLoad(true); }, panel: loadPanel, period: loadPeriod, draw: loadDraw, tukar: loadTukar, blok: loadBlok, set: loadSet, akses: akLoad };
+  var q = [];
+  Object.keys(L).forEach(function (p) {
+    var b = document.querySelector('nav.side button[data-p="' + p + '"]'); if (!b || !b.offsetParent || loaded[p]) return;
+    CAPTURE = []; try { L[p](); } catch (e) {} q = q.concat(CAPTURE); CAPTURE = null;   // hanya merekam permintaan data awal tiap halaman, tidak merender
+    if (p === 'ct') (SUM.surveys || []).forEach(function (s) { q.push(['adminCrosstab', [s.v, 'Valid', null]]); });   // insight tiap survei
+  });
+  var seen = {}; q = q.filter(function (x) { var k = x[0] + JSON.stringify(x[1]); if (seen[k]) return false; seen[k] = 1; return true; });
+  var busy = 0, next = function () {
+    while (busy < 3 && q.length) { var x = q.shift(); busy++; run.apply(null, [x[0]].concat(x[1])).then(done, done); }
+  }, done = function () { busy--; next(); };
+  next();
+}
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 var fmt = function (n) { return Number(n || 0).toLocaleString('id-ID'); };
@@ -971,6 +1008,7 @@ function loadHome(per) {
     perPill(d.activePeriod);
     var hp = $('h-per'); if (hp) { hp.innerHTML = (d.periods || []).map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + (p === d.activePeriod ? ' (aktif)' : '') + '</option>'; }).join('') + '<option value="">Semua periode</option>'; hp.value = d.periode || ''; hp.dataset.set = '1'; }
     SUM = d; loaded.home = 1; drawSurveyNav(); if (SV && $('p-survey').classList.contains('on')) drawSurvey();
+    if (!PF_ON) setTimeout(prefetchAll, 600);
     $('h-upd').innerHTML = d.snapAt ? 'Data per ' + esc(String(d.generatedAt)) + ' (' + snapAge(d.snapAt) + ', diperbarui otomatis tiap ±15 menit bila ada data baru)' : 'Diperbarui ' + esc(d.generatedAt);
     if (d.stale) { $('h-upd').innerHTML += ' · <b>Ada perubahan daftar survei, angka sedang dihitung ulang…</b>'; if (!window.__autoSnap) { window.__autoSnap = 1; snapRebuild(); } }
     $('h-kpi').innerHTML = d.surveys.map(function (s) {
