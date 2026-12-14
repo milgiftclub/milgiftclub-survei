@@ -1,5 +1,5 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const { makeEnv } = require('./gsmock'); const { ctx, sheets } = makeEnv(); ctx.setup();
+const { makeEnv } = require('./gsmock'); const { ctx, sheets } = makeEnv(); ctx.setup(); ctx.saveSettings_({ PERIODE_OTOMATIS: false }); /* uji mode manual */
 const SP = (process.env.SHOTS || require('os').tmpdir() + '/') ;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const AGE = ['18-24 tahun','18-24 tahun','25-34 tahun','25-34 tahun','25-34 tahun','35-44 tahun','45-54 tahun','55 tahun ke atas'];

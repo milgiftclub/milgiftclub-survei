@@ -306,6 +306,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 .auto-hl{box-shadow:0 0 0 3px #FFD166!important;transition:box-shadow .3s}
 .sv-tg{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:1.5px solid var(--line,#E3E6EF);border-radius:999px;background:#fff;cursor:pointer;font-size:14px;user-select:none}.sv-tg b{color:#8A8FA3;min-width:74px}.sv-tg.on b{color:#2E7D4F}
 .sv-sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA0B4;margin:12px 0 4px 14px}
+.per-now td{background:#F1F7FF}
 </style>
 </head>
 <body>
@@ -442,7 +443,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
         <div class="kv"><label>Nilai kupon</label><div><select id="b-kupon" style="width:auto"><option value="">Otomatis (sesuai panjang survei)</option><option value="1">1 kupon (survei pendek)</option><option value="2">2 kupon (survei panjang)</option><option value="3">3 kupon (survei sangat panjang)</option></select><div class="muted" style="font-size:12px;margin-top:4px">Kupon bisa ditukar hadiah di katalog dan menambah peluang undian.</div></div></div>
         <div class="kv"><label>Target respons valid</label><input id="b-target" type="number" min="0" value="300"></div>
         <label class="row"><span>Tutup otomatis saat target tercapai</span><span class="switch"><input type="checkbox" id="b-auto" checked><span></span></span></label>
-        <div class="kv"><label>Tutup otomatis pada (WIB)</label><input type="datetime-local" id="b-tutup"><div class="muted">Survei tertutup sendiri di tanggal & jam ini, dan tanggalnya tampil di halaman survei & gambar IG. Kosongkan bila tanpa batas waktu.</div></div>
+        <div class="kv" id="b-tutup-row"><label>Tutup otomatis pada (WIB)</label><input type="datetime-local" id="b-tutup"><div class="muted">Survei tertutup sendiri di tanggal & jam ini, dan tanggalnya tampil di halaman survei & gambar IG. Kosongkan bila tanpa batas waktu.</div></div>
       </div>
       <div class="card"><h2>Fitur</h2>
         <label class="row"><span>Giveaway &amp; cek IG / WA<small>Halaman hadiah, cek IG ganda, daftar blokir, ikut undian</small></span><span class="switch"><input type="checkbox" id="b-g" checked><span></span></span></label>
@@ -954,12 +955,14 @@ function loadPeriod() { $('per-t').innerHTML = '<tr><td class="loading">Memuat�
 function perDraw() {
   var h = '<thead><tr><th>Aktif</th><th>Periode ke-</th><th>Tahun</th><th>Mulai</th><th>Selesai (hingga)</th><th>Pengumuman pemenang</th><th>Valid</th><th></th></tr></thead><tbody>';
   PER.list.forEach(function (p, i) {
-    h += '<tr><td><input type="radio" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + '></td><td><input type="number" min="1" data-f="ke" data-i="' + i + '" value="' + p.ke + '" style="width:58px"></td>' +
+    h += '<tr' + (p.aktif ? ' class="per-now"' : '') + '><td><input type="radio" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + (PER.auto ? ' disabled title="Otomatis mengikuti tanggal hari ini"' : '') + '></td><td><input type="number" min="1" data-f="ke" data-i="' + i + '" value="' + p.ke + '" style="width:58px"></td>' +
       '<td><input type="number" min="2024" data-f="tahun" data-i="' + i + '" value="' + p.tahun + '" style="width:76px"></td><td><input type="date" data-f="mulai" data-i="' + i + '" value="' + esc(p.mulai) + '"></td>' +
       '<td><input type="date" data-f="selesai" data-i="' + i + '" value="' + esc(p.selesai) + '"></td><td><input type="date" data-f="umumkan" data-i="' + i + '" value="' + esc(p.umumkan || '') + '"></td><td>' + fmt(p.valid) + '</td><td><button class="trash" title="Hapus periode" onclick="perDel(' + i + ')">' + TRASH + '</button></td></tr>';
   });
   $('per-t').innerHTML = h + (PER.list.length ? '' : '<tr><td colspan="8" class="loading">Belum ada periode. Klik "+ Tambah periode".</td></tr>') + '</tbody>';
-  if (!$('per-auto')) $('per-t').insertAdjacentHTML('afterend', '<p class="muted" id="per-auto" style="font-size:12.5px;margin:8px 2px 0">Tanggal <b>Pengumuman pemenang</b> terisi otomatis <b>10 hari kerja</b> setelah tanggal Selesai (Sabtu &amp; Minggu tidak dihitung). Masih bisa diubah manual, misalnya bila ada tanggal merah. Setelah Simpan, tanggalnya langsung tampil di halaman survei.</p>');
+  if (!$('per-auto')) $('per-t').insertAdjacentHTML('afterend', '<p class="muted" id="per-auto" style="font-size:12.5px;margin:8px 2px 0"></p>');
+  $('per-auto').innerHTML = (PER.auto ? '🔁 <b>Periode berjalan otomatis per 3 bulan.</b> Begitu satu periode selesai, periode berikutnya langsung mulai keesokan harinya dan berjalan 3 bulan sampai akhir bulan. Periode aktif berganti sendiri sesuai tanggal, dan label serta tanggalnya langsung tampil di halaman survei. Survei tidak ditutup otomatis; tetap jalan terus. ' : '') +
+    'Tanggal <b>Pengumuman pemenang</b> terisi otomatis <b>10 hari kerja</b> setelah tanggal Selesai (Sabtu &amp; Minggu tidak dihitung) dan masih bisa diubah manual, misalnya bila ada tanggal merah.';
   [].forEach.call($('per-t').querySelectorAll('input[data-f]'), function (x) { x.onchange = function () {
     var p = PER.list[+x.dataset.i]; p[x.dataset.f] = x.type === 'number' ? +x.value : x.value;
     // tanggal selesai diisi -> pengumuman pemenang otomatis 10 hari kerja sesudahnya (Sabtu & Minggu dilewati); tetap bisa diubah manual
@@ -1492,7 +1495,7 @@ function loadSet() {
         '<div class="kv"><label>Status</label><label class="switch"><input type="checkbox" id="open-' + k + '"' + (on ? ' checked' : '') + (draf ? ' disabled' : '') + '><span></span></label>' +
           (draf ? '<div class="muted">Masih draf. Terbitkan lewat <b>Edit survei</b> supaya pertanyaannya dicek dulu.</div>' : '') +
           (s.tutupLewat && on ? '<div class="muted" style="color:var(--red);font-weight:700">Tertutup otomatis: tanggal tutup sudah lewat. Ubah tanggal di bawah untuk membuka lagi.</div>' : '') + '</div>' +
-        '<div class="kv"><label>Tutup otomatis pada (WIB)</label><input type="datetime-local" id="tut-' + k + '" value="' + esc(s.tutup || '') + '"><div class="muted">Kosongkan bila tanpa batas waktu. Tampil di survei sebagai "Hingga …"</div></div>' +
+        (s.client ? '' : '<input type="hidden" id="tut-' + k + '" value="">') + (!s.client ? '' : '<div class="kv"><label>Tutup otomatis pada (WIB)</label><input type="datetime-local" id="tut-' + k + '" value="' + esc(s.tutup || '') + '"><div class="muted">Kosongkan bila tanpa batas waktu. Tampil di survei sebagai "Hingga …"</div></div>') +
         '<div class="kv"><label>Nilai kupon</label><select id="kup-' + k + '" style="width:auto">' + [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === s.kupon ? ' selected' : '') + '>' + n + ' kupon' + (n === 1 ? ' (pendek)' : n === 2 ? ' (panjang)' : ' (sangat panjang)') + '</option>'; }).join('') + '</select></div>' +
         '<div class="kv"><label>Target respons valid</label><input type="number" id="tgt-' + k + '" value="' + (s.target || 0) + '"></div>' +
         '<div class="kv"><label>Link survei</label><input id="lnk-' + k + '" value="' + esc(s.link || '') + '"' + (s.custom ? ' readonly title="Link survei buatan Dashboard dibuat otomatis"' : '') + '></div>' +
@@ -1620,7 +1623,7 @@ function bRead() {
   B.target = Number($('b-target').value) || 0; B.autoClose = $('b-auto').checked;
   B.giveaway = $('b-g').checked; B.profile = $('b-p').checked; B.screenIndustri = $('b-ind').checked; B.attention = $('b-att').checked;
   B.gender = $('b-gender').value;
-  B.tutup = $('b-tutup').value || '';
+  B.tutup = isClient() ? ($('b-tutup').value || '') : '';   // survei MIL Gift Club tidak ditutup otomatis; mengikuti periode
   delete B.periodeKe; delete B.tahun;
   B.periode = B.tutup ? 'Hingga ' + tglID(B.tutup) : ''; B.periodeLabel = isClient() ? '' : perMil();
   var cl = $('b-brand-mode').querySelector('.on').dataset.m === 'client';
@@ -1629,12 +1632,12 @@ function bRead() {
 function brandFill() {
   var b = B.brand || { mode: 'mil' }, cl = b.mode === 'client';
   [].forEach.call($('b-brand-mode').children, function (x) { x.classList.toggle('on', x.dataset.m === (cl ? 'client' : 'mil')); });
-  $('b-brand').style.display = cl ? '' : 'none';
+  $('b-brand').style.display = cl ? '' : 'none'; $('b-tutup-row').style.display = cl ? '' : 'none';
   $('b-br-name').value = b.name || ''; $('b-br-p').value = b.primary || '#E4312B'; $('b-br-a').value = b.accent || '#F9C23C'; $('b-br-ig').value = b.ig || ''; $('b-br-k').value = b.ink || '#3A2A20';
   var show = function () { $('b-br-logo').innerHTML = b.logo && IMGCACHE[b.logo] ? '<img src="' + IMGCACHE[b.logo].src + '">' : (b.logo ? 'memuat…' : 'belum ada'); };
   show(); if (b.logo && !IMGCACHE[b.logo]) loadPrizeImgs([b.logo]).then(show, function () {});
 }
-[].forEach.call($('b-brand-mode').children, function (x) { x.onclick = function () { [].forEach.call($('b-brand-mode').children, function (y) { y.classList.toggle('on', y === x); }); $('b-brand').style.display = x.dataset.m === 'client' ? '' : 'none'; bRead(); markDirty(); perPrev(); }; });
+[].forEach.call($('b-brand-mode').children, function (x) { x.onclick = function () { [].forEach.call($('b-brand-mode').children, function (y) { y.classList.toggle('on', y === x); }); $('b-tutup-row').style.display = x.dataset.m === 'client' ? '' : 'none'; $('b-brand').style.display = x.dataset.m === 'client' ? '' : 'none'; bRead(); markDirty(); perPrev(); }; });
 $('b-br-file').onchange = function (e) { var f = e.target.files[0]; if (!f) return; imageUpload(f, 480, function (id) {
   var pal = logoPalette(IMGCACHE[id]);
   if (pal) { $('b-br-p').value = pal.primary; $('b-br-a').value = pal.accent; $('b-br-k').value = pal.ink; }
