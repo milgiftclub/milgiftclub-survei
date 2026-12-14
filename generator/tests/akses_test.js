@@ -1,7 +1,7 @@
 // Uji peran Dashboard: admin / survei (buat survei + baca) / baca (lihat saja)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const assert = require('assert');
 const { makeEnv } = require('./gsmock'); const { ctx, sheets } = makeEnv(); ctx.setup();
-const SP = '/tmp/claude-0/-home-claude/50b0d3e0-1ee4-51c7-ac80-d59da6a08266/scratchpad/';
+const SP = '/home/claude/shots/'; require('fs').mkdirSync(SP, { recursive: true });
 global.__owner = 'admin@mildigital.id';
 const as = (e, f) => { global.__viewer = e; ctx.MEMO_ = null; try { return { ok: f() }; } catch (x) { return { err: x.message }; } };
 let st = as('admin@mildigital.id', () => { let s = ctx.adminSimulasiMulai(); while (!s.selesai) s = ctx.adminSimulasiBatch(); ctx.snapBuild_(); return 1; });
@@ -49,6 +49,13 @@ const label = { admin: 'Admin', survei: 'Buat survei & baca data', baca: 'Baca d
     const acts = await p.$$eval('#p-survey .acts > *', x => x.filter(b => b.offsetParent).map(b => b.textContent.trim()));
     console.log('        aksi survei:', acts.join(' | '));
     if (role === 'admin') {
+      await p.locator('#sv-list button').first().click(); await p.waitForTimeout(800);
+      console.log('        toggle awal:', await p.textContent('#sv-tg-t'), await p.isChecked('#sv-tg-in'));
+      await p.locator('#p-survey .acts').screenshot({ path: SP + 'toggle_on.png' });
+      await p.click('#sv-toggle'); await p.waitForTimeout(1500); ctx.SET_MEMO_ = null;
+      console.log('        setelah klik:', await p.textContent('#sv-tg-t'), '| server SURVEY_OPEN_V1 =', ctx.set_('SURVEY_OPEN_V1'));
+      await p.locator('#p-survey .acts').screenshot({ path: SP + 'toggle_off.png' }); assert.strictEqual(String(ctx.set_('SURVEY_OPEN_V1')), 'false');
+      await p.click('#sv-toggle'); await p.waitForTimeout(1500); ctx.SET_MEMO_ = null; assert.strictEqual(String(ctx.set_('SURVEY_OPEN_V1')), 'true');
       await p.locator('nav.side > button', { hasText: 'Akses Pengguna' }).click(); await p.waitForTimeout(800);
       await p.fill('#ak-email', 'jo@mildigital.id'); await p.selectOption('#ak-peran', 'survei'); await p.click('text=+ Tambah / ubah'); await p.waitForTimeout(800);
       let mailUrl = ''; await p.context().route('https://mail.google.com/**', rt => { mailUrl = rt.request().url(); rt.fulfill({ body: 'ok' }); });

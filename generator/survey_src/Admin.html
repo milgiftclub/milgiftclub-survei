@@ -304,6 +304,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 .ak-form{display:grid;grid-template-columns:1fr 220px auto;gap:10px;align-items:center}@media(max-width:700px){.ak-form{grid-template-columns:1fr}}
 .ak-role{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;display:inline-block}.ak-admin{background:#EDE7F6;color:#4A2C8A}.ak-survei{background:#E3F0FB;color:#1D4F7A}.ak-baca{background:#EEF1F4;color:#44515E}
 .auto-hl{box-shadow:0 0 0 3px #FFD166!important;transition:box-shadow .3s}
+.sv-tg{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:1.5px solid var(--line,#E3E6EF);border-radius:999px;background:#fff;cursor:pointer;font-size:14px;user-select:none}.sv-tg b{color:#8A8FA3;min-width:74px}.sv-tg.on b{color:#2E7D4F}
 </style>
 </head>
 <body>
@@ -359,7 +360,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 <!-- SURVEI (per survei) -->
 <section class="page" id="p-survey">
   <div class="svhead"><div><div class="eyebrow">Survei</div><h1 id="sv-title">Survei</h1><p class="desc" id="sv-desc"></p></div>
-    <div class="acts"><button class="btn sec sm need-survei" id="sv-edit" style="display:none" onclick="editSurvey(SV)">Edit survei</button><button class="btn sec sm need-admin" onclick="svRefresh()" title="Buka ulang survei untuk responden yang sudah pernah mengisi">🔄 Refresh survei</button><button class="btn soft sm need-survei" onclick="promoOpen(SV)">🖼 Gambar IG &amp; caption</button><button class="btn sec sm" onclick="repOpen(SV)">📊 Laporan</button><button class="btn sec sm" onclick="ctOpen(SV)">▦ Cross Tab</button><a class="btn sec sm" id="sv-link" target="_blank">Buka survei</a><button class="btn sm" onclick="svCopyLink()">🔗 Salin link</button><button class="btn sec sm" onclick="svToResp()">Lihat jawaban</button><button class="btn sm need-survei" id="sv-toggle" onclick="svToggle()">Tutup survei</button></div></div>
+    <div class="acts"><label class="sv-tg need-survei" id="sv-toggle" title="Aktifkan / nonaktifkan survei untuk responden"><span class="switch"><input type="checkbox" id="sv-tg-in" onchange="svToggle(this)"><span></span></span><b id="sv-tg-t">Aktif</b></label><button class="btn sec sm need-survei" id="sv-edit" style="display:none" onclick="editSurvey(SV)">Edit survei</button><button class="btn sec sm need-admin" onclick="svRefresh()" title="Buka ulang survei untuk responden yang sudah pernah mengisi">🔄 Refresh survei</button><button class="btn soft sm need-survei" onclick="promoOpen(SV)">🖼 Gambar IG &amp; caption</button><button class="btn sec sm" onclick="repOpen(SV)">📊 Laporan</button><button class="btn sec sm" onclick="ctOpen(SV)">▦ Cross Tab</button><a class="btn sec sm" id="sv-link" target="_blank">Buka survei</a><button class="btn sm" onclick="svCopyLink()">🔗 Salin link</button><button class="btn sec sm" onclick="svToResp()">Lihat jawaban</button></div></div>
   <div class="grid g2" id="sv-kpi"></div>
   <div class="grid g2" style="margin-top:20px;align-items:start">
     <div class="card"><h2>💡 Insight survei ini</h2><p class="muted">Hubungan antara profil responden dan jawaban yang terbukti secara statistik, dirangkum per topik. Hanya jawaban valid.</p><div id="sv-ins"><p class="loading">Menghitung insight…</p></div></div>
@@ -859,8 +860,7 @@ function drawSurvey() {
   $('sv-edit').style.display = s.custom ? '' : 'none';
   $('sv-toggle').style.display = (s.custom || ROLE === 'admin') ? '' : 'none';   // survei utama dibuka/ditutup lewat pengaturan (khusus admin)
   $('sv-link').href = s.link || '#';
-  $('sv-toggle').textContent = s.open ? 'Tutup survei' : s.status === 'Draf' ? 'Publish survei' : 'Buka survei untuk responden';
-  $('sv-toggle').className = s.open ? 'btn danger sm' : 'btn sm';
+  $('sv-tg-in').checked = !!s.open; $('sv-tg-t').textContent = s.open ? 'Aktif' : 'Tidak aktif'; $('sv-toggle').classList.toggle('on', !!s.open);
   $('sv-kpi').innerHTML = '<div class="card kpi"><div class="lab">Progres target</div><span class="pct">' + pct + '%</span><div class="val">' + fmt(s.valid) + ' <small>/ ' + fmt(s.target) + ' valid</small></div>' +
     '<div class="bar"><i class="' + (pct >= 100 ? 'full' : '') + '" style="width:' + Math.min(100, pct) + '%"></i></div>' +
     '<div class="stats"><div>Masuk hari ini<b>' + fmt(s.today) + '</b></div><div>Median durasi<b>' + s.medianMin + ' mnt</b></div></div></div>' +
@@ -892,13 +892,14 @@ function svRefreshUndo() {
   run('adminSurveyRefreshUndo', SV).then(function (r) { s.ronde = r.ronde; s.rondeInfo = r; drawSurvey(); toast('Refresh dibatalkan'); });
 }
 function svToResp() { $('r-v').value = SV; loaded.resp = 1; navTo('resp'); loadResp(); }
-function svToggle() {
+function svToggle(el) {
   var s = SUM.surveys.filter(function (x) { return x.v === SV; })[0];
-  if (!confirm((s.open ? 'Tutup' : 'Buka') + ' survei "' + s.name + '"? Berlaku langsung untuk responden.')) return;
-  var fin = function () { toast(s.open ? 'Survei ditutup' : 'Survei dibuka'); loaded.set = 0; loadHome(); };
+  if (!confirm((s.open ? 'Nonaktifkan' : 'Aktifkan') + ' survei "' + s.name + '"? Berlaku langsung untuk responden.')) { if (el) el.checked = !!s.open; return; }
+  $('sv-tg-t').textContent = s.open ? 'Tidak aktif' : 'Aktif'; $('sv-toggle').classList.toggle('on', !s.open);
+  var fin = function () { toast(s.open ? 'Survei dinonaktifkan' : 'Survei diaktifkan'); loaded.set = 0; loadHome(); };
   if (s.custom) return run('adminBuilderStatus', SV, s.open ? 'Ditutup' : 'Dibuka').then(fin);
   var o = {}; o['SURVEY_OPEN_' + SV.toUpperCase()] = !s.open;
-  run('adminSaveSettings', o).then(function () { toast(s.open ? 'Survei ditutup' : 'Survei dibuka'); loaded.set = 0; loadHome(); });
+  run('adminSaveSettings', o).then(function () { toast(s.open ? 'Survei dinonaktifkan' : 'Survei diaktifkan'); loaded.set = 0; loadHome(); });
 }
 
 // ---------- ringkasan ----------
