@@ -1429,6 +1429,14 @@ function adminDeleteResponses(o) {
     else if (o.mode === 'filter') rows = rows.filter(function (r) { return String(iso_(r[o.col] == null ? '' : r[o.col])) === String(o.val); });
     else if (o.mode !== 'all') throw new Error('Pilih cara menghapus');
     if (o.cek) return { n: rows.length };
+    var n = arsipHapus_(rows, who);
+    CUSTOM_MEMO_ = null;
+    try { updateRekap(); } catch (e) {}
+    return { n: n };
+  } finally { lock.releaseLock(); }
+}
+/** Hapus baris jawaban (cadangan disalin ke tab tersembunyi "Arsip hapus - <tab>"). Mengembalikan jumlah baris terhapus. */
+function arsipHapus_(rows, who) {
     var byTab = {}; rows.forEach(function (r) { (byTab[r._tab] = byTab[r._tab] || []).push(r._row); });
     var stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd-HHmm'), n = 0;
     Object.keys(byTab).forEach(function (tab) {
@@ -1441,9 +1449,25 @@ function adminDeleteResponses(o) {
       a.getRange(a.getLastRow() + 1, 1, keep.length, lc + 2).setValues(keep);
       nums.forEach(function (r) { if (s.getLastRow() > 2) s.deleteRow(r); else s.getRange(r, 1, 1, lc).clearContent(); n++; });
     });
-    CUSTOM_MEMO_ = null;
+    return n;
+}
+/** Hapus satu responden dari Database Responden: semua jawabannya di semua survei + data penerima hadiahnya. cek=true hanya menghitung. */
+function adminPersonDelete(key, cek) {
+  var who = requireAdmin_();
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var p = peopleIndex_().people[key]; if (!p) throw new Error('Responden tidak ditemukan (mungkin sudah dihapus)');
+    var igs = {}; p.rows.forEach(function (r) { var g = String(r.ig_normal || '').toLowerCase(); if (g) igs[g] = 1; });
+    var pen = sheet_('Data Penerima'), penRows = [];
+    if (pen && pen.getLastRow() > 1) { var pv = pen.getRange(2, 1, pen.getLastRow() - 1, 1).getValues(); pv.forEach(function (x, i) { if (igs[String(x[0]).replace(/^@/, '').toLowerCase()]) penRows.push(i + 2); }); }
+    if (cek) return { ig: p.ig, wa: p.wa, jawaban: p.rows.length, survei: p.rows.map(function (r) { return r._v; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length, penerima: penRows.length };
+    var n = arsipHapus_(p.rows, who);
+    if (penRows.length) arsipHapus_(penRows.map(function (r) { return { _tab: 'Data Penerima', _row: r }; }), who);
+    Object.keys(igs).forEach(function (g) { try { cacheDel_('igrec:' + g); } catch (e) {} });
+    MEMO_ = null; CUSTOM_MEMO_ = null;
     try { updateRekap(); } catch (e) {}
-    return { n: n };
+    try { snapJadwalLanjut_(); } catch (e) {}   // ringkasan & laporan diperbarui di latar belakang
+    return { ok: true, n: n, penerima: penRows.length };
   } finally { lock.releaseLock(); }
 }
 function dictMap_() { var m = {}; DICTIONARY.forEach(function (d) { m[d[0]] = d; }); return m; }

@@ -2777,23 +2777,35 @@ function pplLoad(first) {
       '<div><span>Rata-rata survei / orang</span><b>' + d.avg + '</b><span>makin tinggi, makin kaya datanya</span></div>' +
       '<div><span>Bersedia dihubungi</span><b>' + fmt(d.contact) + '</b><span>bisa diajak riset lanjutan</span></div>';
     $('pp-n').textContent = fmt(d.count) + ' orang sesuai saringan' + (d.count > d.list.length ? ' (tampil ' + d.list.length + ')' : '');
-    var cols = ['Instagram', 'WhatsApp', 'Usia', 'Gender', 'Kota', 'Survei diikuti', 'Valid', 'Terakhir', 'Dihubungi', 'Status'];
+    var cols = ['Instagram', 'WhatsApp', 'Usia', 'Gender', 'Kota', 'Survei diikuti', 'Valid', 'Terakhir', 'Dihubungi', 'Status', ''];
     var h = '<thead><tr>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
-    if (!d.list.length) h += '<tr><td colspan="10" class="loading">Tidak ada responden yang sesuai saringan.</td></tr>';
+    if (!d.list.length) h += '<tr><td colspan="11" class="loading">Tidak ada responden yang sesuai saringan.</td></tr>';
     d.list.forEach(function (p, i) {
       h += '<tr class="click" data-i="' + i + '"><td><b>' + esc(p.ig || '-') + '</b></td><td>' + esc(p.wa || '-') + '</td><td>' + esc(p.profile.S1 || '') + '</td><td>' + esc(p.profile.S2 || '') + '</td><td>' + esc(p.profile.A1 || '') + '</td>' +
         '<td style="white-space:normal;min-width:240px"><b>' + p.n + '</b> · ' + p.surveys.map(function (s) { return '<span class="chip-s' + (s.status === 'Valid' ? '' : ' bad') + '" title="' + esc(s.status + ' · ' + s.time) + '">' + esc(s.name.length > 22 ? s.name.slice(0, 21) + '…' : s.name) + '</span>'; }).join('') + '</td>' +
-        '<td>' + p.valid + '</td><td>' + esc(p.last) + '</td><td>' + (p.contact ? '✅' : '–') + '</td><td>' + (p.blok ? badge(p.blok) : p.wins ? '<span class="badge b-y">Pernah menang ' + p.wins + '×</span>' : '') + '</td></tr>';
+        '<td>' + p.valid + '</td><td>' + esc(p.last) + '</td><td>' + (p.contact ? '✅' : '–') + '</td><td>' + (p.blok ? badge(p.blok) : p.wins ? '<span class="badge b-y">Pernah menang ' + p.wins + '×</span>' : '') + '</td><td class="need-admin" style="text-align:right"><button class="trash" title="Hapus responden ini" data-del="' + i + '">' + TRASH + '</button></td></tr>';
     });
     $('pp-t').innerHTML = h + '</tbody>';
     [].forEach.call($('pp-t').querySelectorAll('tr.click'), function (tr) { tr.onclick = function () { pplDetail(PPL.list[+tr.dataset.i].key); }; });
+    [].forEach.call($('pp-t').querySelectorAll('[data-del]'), function (b) { b.onclick = function (e) { e.stopPropagation(); pplHapus(PPL.list[+b.dataset.del].key); }; });
+  });
+}
+/** Hapus satu responden: semua jawabannya di semua survei + data penerima hadiah (cadangan tetap di tab tersembunyi "Arsip hapus"). */
+function pplHapus(key) {
+  run('adminPersonDelete', key, true).then(function (c) {
+    if (!confirm('Hapus responden ' + (c.ig || c.wa) + '?\n\n• ' + c.jawaban + ' jawaban di ' + c.survei + ' survei' + (c.penerima ? '\n• data penerima hadiah (alamat)' : '') + '\n\nData hilang dari Dashboard, laporan, dan undian. Cadangannya disimpan di tab tersembunyi "Arsip hapus" di Sheet.')) return;
+    toast('Menghapus…');
+    run('adminPersonDelete', key, false).then(function (r) {
+      toast(r.n + ' jawaban dihapus'); $('m').classList.remove('on');
+      PPL.list = PPL.list.filter(function (p) { return p.key !== key; }); pplLoad(true); loadHome();
+    });
   });
 }
 function pplDetail(key) {
   $('m-body').innerHTML = '<p class="loading">Memuat…</p>'; $('m').classList.add('on');
   run('adminPerson', key).then(function (d) {
     var pr = d.profile, lab = { S0: 'Tahun lahir', generasi: 'Generasi', segmen_hp: 'Segmen HP', A13H: 'Harga HP', S1: 'Usia', S2: 'Gender', A1: 'Kota', provinsi: 'Provinsi', A18: 'Tempat tinggal', A19: 'Status hunian', ses: 'SES', kelas_ekonomi: 'Kelas ekonomi', A7N: 'Anggota RT', A4M: 'Status', A4N: 'Anak', A4K: 'Usia anak', A4: 'Life stage', A5: 'Pekerjaan', A6: 'Pendidikan', A7: 'Pengeluaran RT/bulan', A8: 'Belanja online/bulan', A9: 'Keputusan belanja RT', A10: 'Media sosial', A11: 'Sosmed/hari', A12: 'Pembayaran', A13: 'Merek HP', A14: 'Minat', A15: 'Hijab', A16: 'Kendaraan' };
-    $('m-body').innerHTML = '<div class="top" style="margin-bottom:6px"><div><div class="eyebrow">Database Responden</div><h2 style="font-size:24px">' + esc(d.ig || d.wa) + '</h2><div class="muted">' + esc(d.wa) + ' · ikut ' + d.surveys.length + ' survei · pertama ' + esc(d.first) + ' · terakhir ' + esc(d.last) + (d.contact ? ' · ✅ bersedia dihubungi' : '') + '</div></div><button class="btn sec sm" onclick="closeM()">Tutup</button></div>' +
+    $('m-body').innerHTML = '<div class="need-admin" style="float:right;margin-top:4px"><button class="btn danger sm" onclick="pplHapus(\'' + esc(key) + '\')">🗑 Hapus responden</button></div><div class="top" style="margin-bottom:6px"><div><div class="eyebrow">Database Responden</div><h2 style="font-size:24px">' + esc(d.ig || d.wa) + '</h2><div class="muted">' + esc(d.wa) + ' · ikut ' + d.surveys.length + ' survei · pertama ' + esc(d.first) + ' · terakhir ' + esc(d.last) + (d.contact ? ' · ✅ bersedia dihubungi' : '') + '</div></div><button class="btn sec sm" onclick="closeM()">Tutup</button></div>' +
       '<div class="stats" style="margin:10px 0 6px">' + Object.keys(lab).filter(function (k) { return pr[k]; }).map(function (k) { return '<div>' + lab[k] + '<b>' + esc(pr[k]) + '</b></div>'; }).join('') + '</div>' +
       d.surveys.map(function (s, i) {
         return '<details class="pp-sv"' + (i === d.surveys.length - 1 ? ' open' : '') + '><summary>' + esc(s.name) + ' ' + badge(s.status) + '<span class="muted" style="font-weight:600">' + esc(s.time) + ' · ' + s.items.length + ' jawaban</span></summary><dl class="detail">' +
