@@ -32,14 +32,14 @@ window.SURVEI_CONFIG = {
       'Share postingan ini ke Instagram Story kamu dan tag @milgiftclub',
       'Nantikan pengumuman pemenangnya!'
     ],
-    PESAN_PENUTUP: 'Isi survei lainnya untuk memperbesar kesempatan kamu menang!',
+    PESAN_PENUTUP: 'Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!',
 
     // Halaman penutup bila responden tidak lolos kriteria / menolak ikut (kedua survei; kecuali usia < 18)
-    TEKS_TIDAK_ELIGIBLE: 'Kamu belum termasuk kriteria survei ini. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TEKS_SUDAH_ISI: 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TEKS_MENOLAK: 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TOMBOL_SURVEI_LAIN: 'Isi survei lain & tukar kupon',
-    LINK_SURVEI_LAIN: 'https://milgiftclub.github.io/milgiftclub-survei/',
+    TEKS_TIDAK_ELIGIBLE: 'Kamu belum termasuk kriteria survei ini. Terima kasih banyak sudah meluangkan waktu! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.',
+    TEKS_SUDAH_ISI: 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali, dan keikutsertaanmu sudah tercatat. Pantau Instagram @milgiftclub untuk pengumuman pemenang!',
+    TEKS_MENOLAK: 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Terima kasih sudah mampir! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.',
+    TOMBOL_SURVEI_LAIN: 'Isi survei lainnya',
+    LINK_SURVEI_LAIN: '',   // dimatikan sementara (Fase 1). Isi 'https://milgiftclub.github.io/milgiftclub-survei/' untuk memunculkan lagi tombol "Isi survei lainnya"
 
     // Tombol Instagram di halaman penutup (terima kasih, tidak lolos, survei ditutup)
     TOMBOL_INSTAGRAM: 'Follow @milgiftclub di Instagram',

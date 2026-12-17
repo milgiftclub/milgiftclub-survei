@@ -71,6 +71,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
     var ig = CFG.linkIg ? '<a class="cta ' + (igFirst ? '' : 'cta2') + '" href="' + esc(CFG.linkIg) + '" target="_blank" rel="noopener">' + esc(CFG.tombolIg || ('Follow ' + CFG.ig)) + '</a>' : '';
     var li = window.__ST && window.__ST.a && window.__ST.a.Z2, lk = CFG.linkLain && li && /milgiftclub\.github\.io\/milgiftclub-survei\/?$/.test(CFG.linkLain) ? CFG.linkLain + '?ig=' + encodeURIComponent(String(li).replace(/^@/, '')) + '&ok=1' : CFG.linkLain;
     var sv = lk ? '<a class="cta ' + (igFirst ? 'cta2' : '') + '" href="' + esc(lk) + '">' + esc(CFG.tombolLain || 'Isi survei lainnya') + ' →</a>' : '';
+    if (!sv) ig = ig.replace('cta cta2', 'cta ');
     return '<div class="ctas">' + (igFirst ? ig + sv : sv + ig) + '</div>';
   }
   function finish(t, m, note, extra, after) {

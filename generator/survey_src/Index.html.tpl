@@ -310,6 +310,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     var ig = CFG.linkIg ? '<a class="cta ' + (igFirst ? '' : 'cta2') + '" href="' + esc(CFG.linkIg) + '" target="_blank" rel="noopener">' + esc(CFG.tombolIg || ('Follow ' + ig())) + '</a>' : '';
     var LIG = ST.lastIg || (ST.a && ST.a.Z2), lk = CFG.linkLain && LIG && /milgiftclub\.github\.io\/milgiftclub-survei\/?$/.test(CFG.linkLain) ? CFG.linkLain + '?ig=' + encodeURIComponent(String(LIG).replace(/^@/, '')) + '&ok=1' : CFG.linkLain;
     var sv = lk ? '<a class="cta ' + (igFirst ? 'cta2' : '') + '" href="' + esc(lk) + '">' + esc(CFG.tombolLain || 'Isi survei lainnya') + ' →</a>' : '';
+    if (!sv) ig = ig.replace('cta cta2', 'cta ');
     return '<div class="ctas">' + (igFirst ? ig + sv : sv + ig) + '</div>';
   }
   function stepsBox() {
@@ -669,10 +670,10 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     // Semua yang tidak lolos / menolak diarahkan ke survei lainnya, KECUALI usia di bawah 18 tahun
     if (!/di bawah 18/.test(reason)) {
       var msg = /Sudah pernah/.test(reason)
-        ? (CFG.teksSudahIsi || 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.')
+        ? (CFG.teksSudahIsi || 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali, dan keikutsertaanmu sudah tercatat. Pantau Instagram @milgiftclub untuk pengumuman pemenang!')
         : /Menolak/.test(reason)
-        ? (CFG.teksMenolak || 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.')
-        : (CFG.teksTidakEligible || 'Kamu belum termasuk kriteria survei ini. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.');
+        ? (CFG.teksMenolak || 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Terima kasih sudah mampir! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.')
+        : (CFG.teksTidakEligible || 'Kamu belum termasuk kriteria survei ini. Terima kasih banyak sudah meluangkan waktu! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.');
       return finish('Terima kasih atas waktumu', msg, '', ctaButtons(false));
     }
     finish('Terima kasih atas waktumu', 'Mohon maaf, survei dan giveaway ini hanya untuk peserta berusia 18 tahun ke atas.');
@@ -708,7 +709,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     clearSave();
     finish('Profil kamu sudah tersimpan', 'Kamu tidak perlu mengisi survei ini lagi. Langsung pilih survei lain, data dirimu otomatis terisi.', '', ctaButtons(false));
   }
-  function done() { var z = BY.Z5; finish('Terima kasih!', fill(z.text, null).replace(/^Terima kasih!\s*/, ''), (CFG.pesanPenutup || 'Isi survei lainnya untuk memperbesar kesempatan kamu menang!'), stepsBox(), ctaButtons(true)); }
+  function done() { var z = BY.Z5; finish('Terima kasih!', fill(z.text, null).replace(/^Terima kasih!\s*/, ''), (CFG.pesanPenutup || 'Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!'), stepsBox(), ctaButtons(true)); }
   function finish(t, m, note, extra, after) {
     document.getElementById('nav').style.display = 'none';
     document.getElementById('prog').style.width = '100%';

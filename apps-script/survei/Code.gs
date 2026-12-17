@@ -18,7 +18,7 @@ var CONFIG = {
     'Voucher MAP Rp500.000 untuk 3 pemenang',
     'Saldo GoPay Rp50.000 untuk 5 pemenang'
   ],
-  PESAN_PENUTUP: 'Isi survei lainnya (link di bio) untuk memperbesar kesempatan kamu menang!', // kotak kuning di halaman terima kasih
+  PESAN_PENUTUP: 'Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!', // kotak kuning di halaman terima kasih
   IG_HANDLE: '@milgiftclub',                  // akun Instagram giveaway (dipakai di semua teks survei)
   LANGKAH_PENUTUP: [                          // petunjuk di halaman terima kasih (langkah 1 = isi survei, otomatis)
     'Follow Instagram @milgiftclub',

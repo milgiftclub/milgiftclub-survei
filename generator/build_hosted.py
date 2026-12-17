@@ -74,6 +74,8 @@ BOOT = r'''<script src="%(cfgpath)s"></script>
         // periode & tanggal tutup selalu mengikuti Pengaturan Dashboard
         var ch = (cfg.periodeLabel && cfg.periodeLabel !== CFG.periodeLabel) || (cfg.periode && cfg.periode !== CFG.periode) || (cfg.announce && cfg.announce !== CFG.announce);
         if (cfg.periodeLabel) CFG.periodeLabel = cfg.periodeLabel; if (cfg.periode) CFG.periode = cfg.periode; if (cfg.announce) CFG.announce = cfg.announce;
+        // hadiah mengikuti daftar hadiah periode aktif di Dashboard
+        if (cfg.hadiahUtama) { ch = ch || cfg.hadiahUtama !== CFG.hadiahUtama || JSON.stringify(cfg.hadiah || []) !== JSON.stringify(CFG.hadiah || []); CFG.hadiahUtama = cfg.hadiahUtama; CFG.hadiah = cfg.hadiah || []; }
         var ctl = window.__ctl; if (!ctl || ctl.done()) return;
         if (!CFG.open) return ctl.close();
         if (ch && ctl.at() === 'O1') ctl.render();

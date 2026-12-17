@@ -156,14 +156,14 @@ window.SURVEI_CONFIG = {
       'Share postingan ini ke Instagram Story kamu dan tag @milgiftclub',
       'Nantikan pengumuman pemenangnya!'
     ],
-    PESAN_PENUTUP: 'Isi survei lainnya untuk memperbesar kesempatan kamu menang!',
+    PESAN_PENUTUP: 'Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!',
 
     // Halaman penutup bila responden tidak lolos kriteria / menolak ikut (kedua survei; kecuali usia < 18)
-    TEKS_TIDAK_ELIGIBLE: 'Kamu belum termasuk kriteria survei ini. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TEKS_SUDAH_ISI: 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TEKS_MENOLAK: 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.',
-    TOMBOL_SURVEI_LAIN: 'Isi survei lain & tukar kupon',
-    LINK_SURVEI_LAIN: 'https://milgiftclub.github.io/milgiftclub-survei/',
+    TEKS_TIDAK_ELIGIBLE: 'Kamu belum termasuk kriteria survei ini. Terima kasih banyak sudah meluangkan waktu! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.',
+    TEKS_SUDAH_ISI: 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali, dan keikutsertaanmu sudah tercatat. Pantau Instagram @milgiftclub untuk pengumuman pemenang!',
+    TEKS_MENOLAK: 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Terima kasih sudah mampir! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.',
+    TOMBOL_SURVEI_LAIN: 'Isi survei lainnya',
+    LINK_SURVEI_LAIN: '',   // dimatikan sementara (Fase 1). Isi 'https://milgiftclub.github.io/milgiftclub-survei/' untuk memunculkan lagi tombol "Isi survei lainnya"
 
     // Tombol Instagram di halaman penutup (terima kasih, tidak lolos, survei ditutup)
     TOMBOL_INSTAGRAM: 'Follow @milgiftclub di Instagram',
@@ -236,7 +236,7 @@ function __gsFetch(url, o) {
     var src = qs('src') || qs('utm_source') || 'langsung';
     // Survei langsung tampil; pengaturan dari server dimuat di belakang layar
     // Nilai awal = pengaturan saat website dibuat; lalu cache kunjungan terakhir; lalu versi terbaru dari server
-    var CFG = {"kuponAktif": false, "open": true, "announce": "4 Januari 2027", "privacy": "", "tnc": "https://milgiftclub.github.io/milgiftclub-survei/sk/", "variant": "v1", "funnelAll": true, "high": ["Fashion wanita", "Fashion muslim / modest", "Tas & aksesori"], "periodeLabel": "Survei MIL Gift Club · Periode 1 2026", "periode": "Hingga 31 Desember 2026", "hadiahUtama": "Apple AirPods 4", "hadiah": ["Voucher MAP Rp500.000 untuk 3 pemenang", "Saldo GoPay Rp50.000 untuk 5 pemenang"], "ig": "@milgiftclub", "langkah": ["Follow Instagram @milgiftclub", "❤️ Like postingan giveaway ini", "Tag 3 teman kamu di kolom komentar", "Share postingan ini ke Instagram Story kamu dan tag @milgiftclub", "Nantikan pengumuman pemenangnya!"], "pesanPenutup": "Isi survei lainnya (link di bio) untuk memperbesar kesempatan kamu menang!", "minTag": 3, "emailAkses": "milgiftclub@gmail.com", "suspendBulan": 6};
+    var CFG = {"kuponAktif": false, "open": true, "announce": "4 Januari 2027", "privacy": "", "tnc": "https://milgiftclub.github.io/milgiftclub-survei/sk/", "variant": "v1", "funnelAll": true, "high": ["Fashion wanita", "Fashion muslim / modest", "Tas & aksesori"], "periodeLabel": "Survei MIL Gift Club · Periode 1 2026", "periode": "Hingga 31 Desember 2026", "hadiahUtama": "Apple AirPods 4", "hadiah": ["Voucher MAP Rp500.000 untuk 3 pemenang", "Saldo GoPay Rp50.000 untuk 5 pemenang"], "ig": "@milgiftclub", "langkah": ["Follow Instagram @milgiftclub", "❤️ Like postingan giveaway ini", "Tag 3 teman kamu di kolom komentar", "Share postingan ini ke Instagram Story kamu dan tag @milgiftclub", "Nantikan pengumuman pemenangnya!"], "pesanPenutup": "Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!", "minTag": 3, "emailAkses": "milgiftclub@gmail.com", "suspendBulan": 6};
     // Teks tampilan diambil dari config.js (bagian TAMPILAN) -> langsung tampil, tanpa menunggu server
     var T = C.TAMPILAN || {};
     var MAP = { PERIODE_LABEL: 'periodeLabel', HADIAH_UTAMA: 'hadiahUtama', HADIAH: 'hadiah', PERIODE_GIVEAWAY: 'periode',
@@ -254,6 +254,8 @@ function __gsFetch(url, o) {
         // periode & tanggal tutup selalu mengikuti Pengaturan Dashboard
         var ch = (cfg.periodeLabel && cfg.periodeLabel !== CFG.periodeLabel) || (cfg.periode && cfg.periode !== CFG.periode) || (cfg.announce && cfg.announce !== CFG.announce);
         if (cfg.periodeLabel) CFG.periodeLabel = cfg.periodeLabel; if (cfg.periode) CFG.periode = cfg.periode; if (cfg.announce) CFG.announce = cfg.announce;
+        // hadiah mengikuti daftar hadiah periode aktif di Dashboard
+        if (cfg.hadiahUtama) { ch = ch || cfg.hadiahUtama !== CFG.hadiahUtama || JSON.stringify(cfg.hadiah || []) !== JSON.stringify(CFG.hadiah || []); CFG.hadiahUtama = cfg.hadiahUtama; CFG.hadiah = cfg.hadiah || []; }
         var ctl = window.__ctl; if (!ctl || ctl.done()) return;
         if (!CFG.open) return ctl.close();
         if (ch && ctl.at() === 'O1') ctl.render();
@@ -452,6 +454,7 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
     var ig = CFG.linkIg ? '<a class="cta ' + (igFirst ? '' : 'cta2') + '" href="' + esc(CFG.linkIg) + '" target="_blank" rel="noopener">' + esc(CFG.tombolIg || ('Follow ' + ig())) + '</a>' : '';
     var LIG = ST.lastIg || (ST.a && ST.a.Z2), lk = CFG.linkLain && LIG && /milgiftclub\.github\.io\/milgiftclub-survei\/?$/.test(CFG.linkLain) ? CFG.linkLain + '?ig=' + encodeURIComponent(String(LIG).replace(/^@/, '')) + '&ok=1' : CFG.linkLain;
     var sv = lk ? '<a class="cta ' + (igFirst ? 'cta2' : '') + '" href="' + esc(lk) + '">' + esc(CFG.tombolLain || 'Isi survei lainnya') + ' →</a>' : '';
+    if (!sv) ig = ig.replace('cta cta2', 'cta ');
     return '<div class="ctas">' + (igFirst ? ig + sv : sv + ig) + '</div>';
   }
   function stepsBox() {
@@ -811,10 +814,10 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
     // Semua yang tidak lolos / menolak diarahkan ke survei lainnya, KECUALI usia di bawah 18 tahun
     if (!/di bawah 18/.test(reason)) {
       var msg = /Sudah pernah/.test(reason)
-        ? (CFG.teksSudahIsi || 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.')
+        ? (CFG.teksSudahIsi || 'Akun Instagram ini sudah pernah mengisi survei ini. Satu akun hanya bisa ikut satu kali, dan keikutsertaanmu sudah tercatat. Pantau Instagram @milgiftclub untuk pengumuman pemenang!')
         : /Menolak/.test(reason)
-        ? (CFG.teksMenolak || 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.')
-        : (CFG.teksTidakEligible || 'Kamu belum termasuk kriteria survei ini. Tapi jangan khawatir, kamu masih bisa memenangkan hadiah dengan mengisi survei lainnya.');
+        ? (CFG.teksMenolak || 'Tidak apa-apa kalau kamu belum ingin mengisi survei ini. Terima kasih sudah mampir! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.')
+        : (CFG.teksTidakEligible || 'Kamu belum termasuk kriteria survei ini. Terima kasih banyak sudah meluangkan waktu! Pantau Instagram @milgiftclub untuk survei dan giveaway berikutnya.');
       return finish('Terima kasih atas waktumu', msg, '', ctaButtons(false));
     }
     finish('Terima kasih atas waktumu', 'Mohon maaf, survei dan giveaway ini hanya untuk peserta berusia 18 tahun ke atas.');
@@ -850,7 +853,7 @@ var CITIES = [["Kab. Aceh Selatan", "Aceh", "Kabupaten", "Tidak"], ["Kab. Aceh T
     clearSave();
     finish('Profil kamu sudah tersimpan', 'Kamu tidak perlu mengisi survei ini lagi. Langsung pilih survei lain, data dirimu otomatis terisi.', '', ctaButtons(false));
   }
-  function done() { var z = BY.Z5; finish('Terima kasih!', fill(z.text, null).replace(/^Terima kasih!\s*/, ''), (CFG.pesanPenutup || 'Isi survei lainnya untuk memperbesar kesempatan kamu menang!'), stepsBox(), ctaButtons(true)); }
+  function done() { var z = BY.Z5; finish('Terima kasih!', fill(z.text, null).replace(/^Terima kasih!\s*/, ''), (CFG.pesanPenutup || 'Kamu sudah terdaftar di undian periode ini. Pantau Instagram @milgiftclub untuk pengumuman pemenang!'), stepsBox(), ctaButtons(true)); }
   function finish(t, m, note, extra, after) {
     document.getElementById('nav').style.display = 'none';
     document.getElementById('prog').style.width = '100%';
