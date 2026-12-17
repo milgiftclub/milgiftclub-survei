@@ -702,7 +702,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     var ig = String(ST.a.Z2 || '').replace(/^@/, ''), src = CFG.src || 'langsung', back = location.origin + location.pathname + '?src=' + encodeURIComponent(src);
     var u = pf.link + (pf.link.indexOf('?') < 0 ? '?' : '&') + 'ig=' + encodeURIComponent(ig) + '&ok=1&src=' + encodeURIComponent(src) + '&lanjut=' + encodeURIComponent(back);
     finish('Satu langkah dulu, ya!', 'Sebelum mengisi survei ini, isi dulu ' + pf.name + ' (±' + (pf.est || 4) + ' menit). Cukup sekali saja: setelah itu kamu langsung kembali ke survei ini dan tidak perlu mengisi data diri lagi di survei mana pun.', '',
-      '<div class="ctas"><a class="cta" href="' + esc(u) + '">Isi ' + esc(pf.name) + ' · +' + (pf.kupon || 1) + (pf.kuponAktif ? ' kupon' : ' kesempatan undian') + ' →</a></div>');
+      '<div class="ctas"><a class="cta" href="' + esc(u) + '">Isi ' + esc(pf.name) + (pf.kuponAktif ? ' · +' + (pf.kupon || 1) + ' kupon' : '') + ' →</a></div>');
   }
   function endSudahProfil() {
     clearSave();

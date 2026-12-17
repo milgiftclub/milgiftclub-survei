@@ -1748,6 +1748,8 @@ function eligibleInfo_(v, per) {
     if (String(r[7]).indexOf('Gugur') !== 0) won[String(r[4]).replace(/^'/, '') + '|' + String(r[9] || '')] = 1;   // 1 nomor WA = 1 kali menang per periode
   });
   var tags = bool_(set_('SYARAT_KOMENTAR_WAJIB')) ? igTags_() : null, minTag = num_('IG_MIN_TAG') || 3;
+  // sistem kupon belum aktif (Fase 1): 1 orang = 1 kesempatan, peluang sama; aktif: 1 survei valid = nilai kupon survei itu
+  var KA = kuponAktif_(), kv = function (v) { return KA ? kuponOf_(v) : 1; };
   var st = { jawaban: 0, valid: 0, orang: 0, diblokir: 0, sudahMenang: 0, kurangKomentar: 0, eligible: 0, kupon: 0 }, seen = {}, out = []; var allP = {}, valP = {};
   readCols_().forEach(function (r) {
     if (v !== 'all' && r._v !== v) return;
@@ -1755,12 +1757,12 @@ function eligibleInfo_(v, per) {
     st.jawaban++; allP[String(r.wa_normal || r.ig_normal)] = 1; if (r.status === 'Valid') valP[String(r.wa_normal || r.ig_normal)] = 1;
     if (r.status !== 'Valid') return; st.valid++;
     var k = String(r.wa_normal); if (!k) return;
-    if (seen[k]) { if (seen[k] !== 'x' && !seen[k]._sv[r._v]) { seen[k]._sv[r._v] = 1; seen[k].kupon += kuponOf_(r._v); } return; }   // 1 survei valid = 1 kupon (per periode, walau survei direfresh)
+    if (seen[k]) { if (seen[k] !== 'x' && !seen[k]._sv[r._v]) { seen[k]._sv[r._v] = 1; if (KA) seen[k].kupon += kuponOf_(r._v); } return; }   // 1 survei valid = 1 kupon (per periode, walau survei direfresh)
     seen[k] = 'x'; st.orang++;
     if (accessStatus_(String(r.ig_normal), k).state !== 'ok') { st.diblokir++; return; }
     if (won[k + '|' + (per || periodeOf_(r))]) { st.sudahMenang++; return; }
     if (tags && (tags[String(r.ig_normal).toLowerCase()] || 0) < minTag) { st.kurangKomentar++; return; }   // wajib komentar + tag teman
-    var o = {}; for (var f in r) o[f] = r[f]; o.kupon = kuponOf_(r._v); o._sv = {}; o._sv[r._v] = 1; seen[k] = o;
+    var o = {}; for (var f in r) o[f] = r[f]; o.kupon = kv(r._v); o._sv = {}; o._sv[r._v] = 1; seen[k] = o;
     st.eligible++; out.push(o);
   });
   out.forEach(function (o) { st.kupon += o.kupon; });
@@ -1778,7 +1780,7 @@ function adminEligibleRaw_(v, per) {
   requireAdmin_();
   if (per == null) per = activePeriode_(null);
   var e = eligibleInfo_(v, per);
-  return { count: e.rows.length, stats: e.stats, wajibKomentar: e.wajibKomentar, periode: per, periods: periodeList_(), current: activePeriode_(null),
+  return { count: e.rows.length, kuponAktif: kuponAktif_(), stats: e.stats, wajibKomentar: e.wajibKomentar, periode: per, periods: periodeList_(), current: activePeriode_(null),
     rows: e.rows.slice(0, 500).map(function (r) { return [varianLabel_(r._v), r.Z2, r.Z3, iso_(r.timestamp), r.kupon]; }) };
 }
 function adminDraw(v, prize, count, per) { return cached_(function () { return adminDrawRaw_(v, prize, count, per); }); }
