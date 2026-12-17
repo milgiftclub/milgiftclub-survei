@@ -307,6 +307,7 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 .sv-tg{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:1.5px solid var(--line,#E3E6EF);border-radius:999px;background:#fff;cursor:pointer;font-size:14px;user-select:none}.sv-tg b{color:#8A8FA3;min-width:74px}.sv-tg.on b{color:#2E7D4F}
 .sv-sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA0B4;margin:12px 0 4px 14px}
 .per-now td{background:#F1F7FF}
+.per-hd td{border-top:none!important;padding-top:0!important}.per-hl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:2px 0 10px}.per-h{display:inline-flex;align-items:center;gap:6px}.per-h input:first-child{width:270px}.per-h input[type=number]{width:62px}.per-h small{color:var(--muted,#7a8099)}
 </style>
 </head>
 <body>
@@ -602,8 +603,8 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
   <div class="grid g2">
     <div class="card"><h2>Undi</h2>
       <div class="kv"><label>Survei</label><select id="d-v" onchange="loadElig()"><option value="all">Gabungan kedua survei</option><option value="v1">Semua Kategori</option><option value="v2">Fashion Wanita, Tas & Aksesori, Hijab</option></select></div>
-      <div class="kv"><label>Periode</label><select id="d-per" onchange="loadElig()"></select></div>
-      <div class="kv"><label>Hadiah</label><input id="d-prize" placeholder="mis. AirPods"></div>
+      <div class="kv"><label>Periode</label><select id="d-per" onchange="loadElig(); drawPrizes()"></select></div>
+      <div class="kv"><label>Hadiah</label><select id="d-psel" onchange="drawPrize()"></select><input id="d-prize" placeholder="Nama hadiah" style="display:none;margin-top:6px"><div class="muted" id="d-pinfo" style="font-size:12.5px;margin-top:4px"></div></div>
       <div class="kv"><label>Jumlah pemenang</label><input id="d-n" type="number" min="1" value="1"></div>
       <p class="muted" id="d-elig">Menghitung peserta eligible…</p>
       <div id="d-funnel" class="d-funnel"></div>
@@ -960,11 +961,19 @@ function perDraw() {
     h += '<tr' + (p.aktif ? ' class="per-now"' : '') + '><td><input type="radio" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + (PER.auto ? ' disabled title="Otomatis mengikuti tanggal hari ini"' : '') + '></td><td><input type="number" min="1" data-f="ke" data-i="' + i + '" value="' + p.ke + '" style="width:58px"></td>' +
       '<td><input type="number" min="2024" data-f="tahun" data-i="' + i + '" value="' + p.tahun + '" style="width:76px"></td><td><input type="date" data-f="mulai" data-i="' + i + '" value="' + esc(p.mulai) + '"></td>' +
       '<td><input type="date" data-f="selesai" data-i="' + i + '" value="' + esc(p.selesai) + '"></td><td><input type="date" data-f="umumkan" data-i="' + i + '" value="' + esc(p.umumkan || '') + '"></td><td>' + fmt(p.valid) + '</td><td><button class="trash" title="Hapus periode" onclick="perDel(' + i + ')">' + TRASH + '</button></td></tr>';
+    var hd = p.hadiah || [];
+    h += '<tr class="per-hd' + (p.aktif ? ' per-now' : '') + '"><td></td><td colspan="7"><div class="per-hl"><span class="muted">🏆 Hadiah utama periode ini (maks. 3):</span>' + [0, 1, 2].map(function (j) { var x = hd[j] || {};
+      return '<span class="per-h"><input data-h="nama" data-i="' + i + '" data-j="' + j + '" value="' + esc(x.nama || '') + '" placeholder="' + (j === 0 ? 'mis. Apple AirPods 4' : j === 1 ? 'mis. Voucher MAP Rp500.000' : 'hadiah ke-3 (opsional)') + '"><input type="number" min="1" max="100" data-h="pemenang" data-i="' + i + '" data-j="' + j + '" value="' + (x.pemenang || 1) + '" title="Jumlah pemenang"><small>pemenang</small></span>'; }).join('') + '</div></td></tr>';
   });
   $('per-t').innerHTML = h + (PER.list.length ? '' : '<tr><td colspan="8" class="loading">Belum ada periode. Klik "+ Tambah periode".</td></tr>') + '</tbody>';
   if (!$('per-auto')) $('per-t').insertAdjacentHTML('afterend', '<p class="muted" id="per-auto" style="font-size:12.5px;margin:8px 2px 0"></p>');
   $('per-auto').innerHTML = (PER.auto ? '🔁 <b>Periode berjalan otomatis per 3 bulan.</b> Begitu satu periode selesai, periode berikutnya langsung mulai keesokan harinya dan berjalan 3 bulan sampai akhir bulan. Periode aktif berganti sendiri sesuai tanggal, dan label serta tanggalnya langsung tampil di halaman survei. Survei tidak ditutup otomatis; tetap jalan terus. ' : '') +
     'Tanggal <b>Pengumuman pemenang</b> terisi otomatis <b>10 hari kerja</b> setelah tanggal Selesai (Sabtu &amp; Minggu tidak dihitung) dan masih bisa diubah manual, misalnya bila ada tanggal merah.';
+  [].forEach.call($('per-t').querySelectorAll('input[data-h]'), function (x) { x.onchange = function () {
+    var p = PER.list[+x.dataset.i], j = +x.dataset.j; p.hadiah = (p.hadiah || []).slice(); while (p.hadiah.length <= j) p.hadiah.push({ nama: '', pemenang: 1 });
+    p.hadiah[j] = Object.assign({}, p.hadiah[j]); p.hadiah[j][x.dataset.h] = x.dataset.h === 'pemenang' ? Math.max(1, +x.value || 1) : x.value.trim();
+    p.hadiah = p.hadiah.filter(function (h, k) { return h.nama || k < j + 1; });
+  }; });
   [].forEach.call($('per-t').querySelectorAll('input[data-f]'), function (x) { x.onchange = function () {
     var p = PER.list[+x.dataset.i]; p[x.dataset.f] = x.type === 'number' ? +x.value : x.value;
     // tanggal selesai diisi -> pengumuman pemenang otomatis 10 hari kerja sesudahnya (Sabtu & Minggu dilewati); tetap bisa diubah manual
@@ -1284,7 +1293,7 @@ function loadElig() {
   run('adminEligible', $('d-v').value, per).then(function (d) {
     if (!sel.options.length || sel.dataset.n !== String(d.periods.length)) {
       sel.innerHTML = d.periods.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + (p === d.current ? ' (aktif)' : '') + '</option>'; }).join('') + '<option value="">Semua periode</option>';
-      sel.value = d.periode; sel.dataset.n = String(d.periods.length);
+      sel.value = d.periode; sel.dataset.n = String(d.periods.length); drawPrizes();
     }
     var s = d.stats;
     $('d-elig').innerHTML = '<span class="d-big">' + fmt(d.count) + '</span> orang eligible · <b>' + fmt(s.kupon || d.count) + ' kupon</b>' + (d.periode ? ' untuk <b>' + esc(d.periode) + '</b>' : ' (semua periode)');
@@ -1296,7 +1305,28 @@ function loadElig() {
       (d.wajibKomentar ? step(s.kurangKomentar, 'belum komentar & tag teman', true) : '') + '<div class="ok"><b>= ' + fmt(d.count) + '</b> eligible</div>';
   });
 }
-function loadWin() { run('adminWinners').then(function (d) { table($('w-t'), d.cols, d.rows.slice().reverse(), { cell: function (c, v) { return c === 'status' ? badge(v) : esc(String(v).replace(/^'/, '')); }, action: function (r, i) { return String(r[7]).indexOf('Gugur') === 0 ? '' : '<button class="btn sec sm" onclick="voidWin(' + (d.rows.length - i + 1) + ')">Gugurkan</button>'; } }); }); }
+// daftar hadiah dari periode yang dipilih -> dropdown di Undian
+var DRAW_P = null, WIN_ROWS = null;
+function drawPrizes() {
+  var per = $('d-per').value, sel = $('d-psel'), keep = sel.value;
+  run('adminPeriods').then(function (d) {
+    DRAW_P = d; var p = d.list.filter(function (x) { return x.label === per; })[0], hd = p && p.hadiah || [];
+    sel.innerHTML = hd.map(function (h, i) { return '<option value="' + i + '">' + esc(h.nama) + ' · ' + h.pemenang + ' pemenang</option>'; }).join('') + '<option value="lain">Hadiah lain (ketik sendiri)…</option>';
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep; else sel.value = hd.length ? '0' : 'lain';
+    $('d-pinfo').innerHTML = hd.length ? '' : 'Belum ada daftar hadiah untuk ' + esc(per || 'periode ini') + '. Isi di menu <a href="#" onclick="navTo(\'period\');return false">Periode Giveaway</a>.';
+    drawPrize();
+  });
+}
+function drawPrize() {
+  var sel = $('d-psel'), per = $('d-per').value, p = DRAW_P && DRAW_P.list.filter(function (x) { return x.label === per; })[0], h = p && p.hadiah ? p.hadiah[+sel.value] : null;
+  $('d-prize').style.display = h ? 'none' : '';
+  if (!h) { $('d-prize').value = ''; return; }
+  $('d-prize').value = h.nama;
+  var sudah = (WIN_ROWS || []).filter(function (r) { return String(r[2]) === h.nama && String(r[9]) === per && String(r[7]).indexOf('Gugur') !== 0; }).length;
+  $('d-n').value = Math.max(1, h.pemenang - sudah);
+  $('d-pinfo').innerHTML = 'Target ' + h.pemenang + ' pemenang' + (sudah ? ' · sudah diundi <b>' + sudah + '</b>' + (sudah >= h.pemenang ? ' · <b style="color:var(--red)">kuota sudah terpenuhi</b>' : '') : '');
+}
+function loadWin() { run('adminWinners').then(function (d) { WIN_ROWS = d.rows; try { drawPrize(); } catch (e) {} table($('w-t'), d.cols, d.rows.slice().reverse(), { cell: function (c, v) { return c === 'status' ? badge(v) : esc(String(v).replace(/^'/, '')); }, action: function (r, i) { return String(r[7]).indexOf('Gugur') === 0 ? '' : '<button class="btn sec sm" onclick="voidWin(' + (d.rows.length - i + 1) + ')">Gugurkan</button>'; } }); }); }
 function draw() {
   var prize = $('d-prize').value.trim(), n = +$('d-n').value;
   if (!prize) return toast('Isi nama hadiah dulu');

@@ -1,0 +1,34 @@
+// Uji hadiah per periode (maks 3) + dropdown hadiah di Undian + tampil di halaman survei
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const assert = require('assert');
+const { makeEnv } = require('./gsmock'); const { ctx } = makeEnv(); ctx.setup(); global.__viewer = global.__owner = 'admin@mildigital.id';
+ctx.saveSettings_({ PERIODE_LIST: JSON.stringify([{ ke: 1, tahun: 2027, mulai: '2026-12-01', selesai: '2027-03-31', umumkan: '2027-04-14' }]), PERIODE_KE: 1, PERIODE_TAHUN: 2027 });
+const base = { O1: 'Ya, saya setuju dan bersedia mengikuti survei', QC1: 'Biru', Z1: 'Tidak', S1: '25-34 tahun', S2: 'Wanita', A1: 'DKI Jakarta' };
+for (let i = 0; i < 8; i++) ctx.submitResponse({ sid: 's' + i, variant: 'v1', durasi: 600, answers: Object.assign({}, base, { Z2: '@orang' + i, Z3: '08121111000' + i }) });
+const SP = '/home/claude/shots/'; fs.mkdirSync(SP, { recursive: true });
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1360, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.exposeFunction('gsCall', (fn, args) => { global.__viewer = 'admin@mildigital.id'; ctx.MEMO_ = null; ctx.CUSTOM_MEMO_ = null; ctx.SET_MEMO_ = null; try { return JSON.stringify({ ok: ctx[fn](...JSON.parse(args)) }); } catch (x) { return JSON.stringify({ err: x.message }); } });
+  await p.addInitScript(`window.google={script:{run:(function mk(ok,fail){return new Proxy({},{get(_,fn){if(fn==='withSuccessHandler')return f=>mk(f,fail);if(fn==='withFailureHandler')return f=>mk(ok,f);return (...a)=>window.gsCall(fn,JSON.stringify(a)).then(r=>{r=JSON.parse(r); if(r.err){fail&&fail(new Error(r.err))} else ok&&ok(r.ok)})}})})()}};`);
+  await p.route('https://cdnjs.cloudflare.com/**', rt => rt.fulfill({ body: fs.readFileSync(path.join(path.dirname(require.resolve('chart.js')), 'chart.umd.js'), 'utf8'), contentType: 'application/javascript' }));
+  await p.route('https://fonts.googleapis.com/**', rt => rt.fulfill({ body: '', contentType: 'text/css' }));
+  const html = fs.readFileSync('../survey_out/Admin.html', 'utf8').replace('<?= userEmail ?>', 'admin@mildigital.id').replace('<?= userRole ?>', 'admin').replace('<?= userRoleLabel ?>', 'Admin');
+  fs.writeFileSync(path.join(__dirname, 'admin_page_hd.html'), html);
+  await p.goto('file://' + path.join(__dirname, 'admin_page_hd.html')); await p.waitForTimeout(1500);
+  await p.click('nav.side > button[data-p="period"]'); await p.waitForSelector('#per-t input[data-h]', { timeout: 15000 });
+  const AI = await p.evaluate(() => PER.list.findIndex(x => x.aktif)); console.log('baris periode aktif:', AI, '| daftar:', await p.evaluate(() => PER.list.map(x => x.label).join(', ')));
+  const fill = async (j, nama, n) => { const a = `#per-t input[data-h=nama][data-i="${AI}"][data-j="${j}"]`, c = `#per-t input[data-h=pemenang][data-i="${AI}"][data-j="${j}"]`; await p.fill(a, nama); await p.dispatchEvent(a, 'change'); await p.fill(c, String(n)); await p.dispatchEvent(c, 'change'); };
+  await fill(0, 'Apple AirPods 4', 1); await fill(1, 'Voucher MAP Rp500.000', 3); await fill(2, 'Saldo GoPay Rp50.000', 5);
+  await p.locator('#per-t').screenshot({ path: SP + 'periode_hadiah.png' });
+  console.log('client PER:', await p.evaluate(() => JSON.stringify(PER.list.find(x => x.aktif).hadiah)), '| tombol:', await p.$$eval('#p-period button', x => x.map(b => b.textContent.trim()).join('/')));
+  await p.click('#p-period button:has-text("Simpan")'); await p.waitForTimeout(1200);
+  ctx.SET_MEMO_ = null; ctx.MEMO_ = null; console.log('LIST:', ctx.set_('PERIODE_LIST'), await p.textContent('#per-msg')); const ap = ctx.activePeriodObj_(); console.log('tersimpan:', JSON.stringify(ap.hadiah)); assert.strictEqual(ap.hadiah.length, 3);
+  const pc = ctx.publicConfig_('v1', ''); console.log('halaman survei: utama =', pc.hadiahUtama, '| lainnya =', JSON.stringify(pc.hadiah));
+  assert.strictEqual(pc.hadiahUtama, 'Apple AirPods 4'); assert.strictEqual(pc.hadiah[0], 'Voucher MAP Rp500.000 untuk 3 pemenang');
+  await p.click('nav.side > button[data-p="draw"]'); await p.waitForFunction(() => document.querySelectorAll('#d-psel option').length > 1, null, { timeout: 15000 }); await p.waitForTimeout(800);
+  console.log('dropdown:', (await p.$$eval('#d-psel option', x => x.map(o => o.textContent))).join(' | '));
+  await p.selectOption('#d-psel', '1'); await p.waitForTimeout(200); console.log('pilih voucher -> hadiah', await p.inputValue('#d-prize'), '| jumlah', await p.inputValue('#d-n'), '|', await p.textContent('#d-pinfo'));
+  await p.click('#p-draw button:has-text("Undi sekarang")'); await p.waitForTimeout(2000);
+  await p.selectOption('#d-psel', '1'); await p.waitForTimeout(300); console.log('setelah undi ->', await p.textContent('#d-pinfo'), '| jumlah', await p.inputValue('#d-n'));
+  await p.locator('#p-draw .card').first().screenshot({ path: SP + 'undi_dropdown.png' });
+  console.log('JS errors:', errs); await b.close(); fs.unlinkSync(path.join(__dirname, 'admin_page_hd.html')); assert(!errs.length); console.log('OK hadiah_periode_test');
+})();

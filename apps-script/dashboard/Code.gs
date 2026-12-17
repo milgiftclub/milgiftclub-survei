@@ -219,8 +219,8 @@ function publicConfig_(variant, src) {
     high: highList_(),
     periodeLabel: mainPeriode_(variant).label || '',
     periode: mainPeriode_(variant).periode || '',
-    hadiahUtama: CONFIG.HADIAH_UTAMA || '',
-    hadiah: CONFIG.HADIAH || [],
+    hadiahUtama: hadiahAktif_().utama,
+    hadiah: hadiahAktif_().lain,
     ig: CONFIG.IG_HANDLE || '',
     langkah: CONFIG.LANGKAH_PENUTUP || [],
     pesanPenutup: CONFIG.PESAN_PENUTUP || '',
@@ -1626,7 +1626,7 @@ function nextPeriod_(p) {
   var m = new Date(p.selesai + 'T12:00:00Z'); m = new Date(m.getTime() + 864e5);
   var mulai = m.toISOString().slice(0, 10), e = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 3, 0, 12)), selesai = e.toISOString().slice(0, 10);
   var tahun = e.getUTCFullYear();
-  return { ke: tahun === Number(p.tahun) ? Number(p.ke) + 1 : 1, tahun: tahun, mulai: mulai, selesai: selesai, umumkan: kerjaPlus_(selesai, 10), otomatis: true };
+  return { ke: tahun === Number(p.tahun) ? Number(p.ke) + 1 : 1, tahun: tahun, mulai: mulai, selesai: selesai, umumkan: kerjaPlus_(selesai, 10), hadiah: hadiahBersih_(p.hadiah), otomatis: true };   // hadiah ikut periode sebelumnya, bisa diubah
 }
 /** Lengkapi daftar periode sampai periode yang sedang berjalan + satu periode berikutnya (mode otomatis). */
 function periodsFill_(l) {
@@ -1640,8 +1640,8 @@ function periodeAutoSave_() {
   if (!bool_(set_('PERIODE_OTOMATIS'))) return '';
   var l = []; try { l = JSON.parse(String(set_('PERIODE_LIST') || '[]')); } catch (e) { return ''; }
   if (!l.length) return '';
-  var before = l.length; l = periodsFill_(l.map(function (p) { return { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai), selesai: String(p.selesai), umumkan: String(p.umumkan || '') || kerjaPlus_(String(p.selesai), 10) }; }));
-  l = l.map(function (p) { return { ke: p.ke, tahun: p.tahun, mulai: p.mulai, selesai: p.selesai, umumkan: p.umumkan }; });
+  var before = l.length; l = periodsFill_(l.map(function (p) { return { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai), selesai: String(p.selesai), umumkan: String(p.umumkan || '') || kerjaPlus_(String(p.selesai), 10), hadiah: hadiahBersih_(p.hadiah) }; }));
+  l = l.map(function (p) { return { ke: p.ke, tahun: p.tahun, mulai: p.mulai, selesai: p.selesai, umumkan: p.umumkan, hadiah: hadiahBersih_(p.hadiah) }; });
   SET_MEMO_ = null; MEMO_ && delete MEMO_.periods;
   var o = {}, now = new Date(), cur = l.filter(function (p) { var g = periodRange_(p); return now >= g.f && now <= g.t; })[0];
   if (l.length !== before) o.PERIODE_LIST = JSON.stringify(l.sort(function (a, b) { return a.mulai < b.mulai ? -1 : 1; }));
@@ -1652,8 +1652,20 @@ function periodeAutoSave_() {
 function periodsRaw_() {
   var l = []; try { l = JSON.parse(String(set_('PERIODE_LIST') || '[]')); } catch (e) {}
   l = periodsFill_((l || []).filter(function (p) { return p && p.ke; }));
-  return (l || []).filter(function (p) { return p && p.ke; }).map(function (p) { return { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai || ''), selesai: String(p.selesai || ''), umumkan: String(p.umumkan || ''), label: periodeText_(p.ke, p.tahun) }; })
+  return (l || []).filter(function (p) { return p && p.ke; }).map(function (p) { return { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai || ''), selesai: String(p.selesai || ''), umumkan: String(p.umumkan || ''), hadiah: hadiahBersih_(p.hadiah), label: periodeText_(p.ke, p.tahun) }; })
     .sort(function (a, b) { return (b.tahun - a.tahun) || (b.ke - a.ke); });
+}
+/** Hadiah per periode: maksimal 3, tiap hadiah {nama, pemenang}. */
+function hadiahBersih_(l) {
+  return (Array.isArray(l) ? l : []).map(function (h) { return { nama: safeLen_(String(h && h.nama || '').trim(), 80), pemenang: Math.max(1, Math.min(100, Math.round(Number(h && h.pemenang) || 1))) }; })
+    .filter(function (h) { return h.nama; }).slice(0, 3);
+}
+function hadiahTeks_(h) { return h.nama + (h.pemenang > 1 ? ' untuk ' + h.pemenang + ' pemenang' : ''); }
+/** Hadiah yang tampil di halaman survei: dari periode aktif bila diisi, selain itu dari CONFIG. */
+function hadiahAktif_() {
+  var ap = activePeriodObj_(), h = ap && ap.hadiah && ap.hadiah.length ? ap.hadiah : null;
+  if (!h) return { utama: CONFIG.HADIAH_UTAMA || '', lain: CONFIG.HADIAH || [], list: null };
+  return { utama: hadiahTeks_(h[0]), lain: h.slice(1).map(hadiahTeks_), list: h };
 }
 function periodRange_(p) { return { f: new Date(p.mulai + 'T00:00:00+07:00'), t: new Date(p.selesai + 'T23:59:59+07:00') }; }
 function periodeOf_(r) {
@@ -1704,7 +1716,7 @@ function adminPeriodSave(list, activeLabel) {
   requireAdmin_(); var lama = activePeriodObj_();
   var D = /^\d{4}-\d{2}-\d{2}$/, seen = {};
   var clean = (list || []).map(function (p) {
-    var x = { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai || ''), selesai: String(p.selesai || ''), umumkan: String(p.umumkan || '') }, lb = periodeText_(x.ke, x.tahun);
+    var x = { ke: Number(p.ke), tahun: Number(p.tahun), mulai: String(p.mulai || ''), selesai: String(p.selesai || ''), umumkan: String(p.umumkan || ''), hadiah: hadiahBersih_(p.hadiah) }, lb = periodeText_(x.ke, x.tahun);
     if (!x.umumkan && D.test(x.selesai)) x.umumkan = kerjaPlus_(x.selesai, 10);   // kosong -> otomatis 10 hari kerja setelah selesai
     if (x.umumkan && !D.test(x.umumkan)) throw new Error(lb + ': tanggal pengumuman pemenang tidak valid.');
     if (x.umumkan && x.umumkan < x.selesai) throw new Error(lb + ': tanggal pengumuman pemenang sebaiknya setelah periode selesai.');
@@ -2533,9 +2545,10 @@ function getSurvey(id, preview) {
   if (br && br.logo) br.logoData = imageData_([br.logo])[br.logo] || '';
   var sch = JSON.parse(JSON.stringify(c.schema)), cp = customPeriode_(c);
   sch.periode = cp.periode; sch.periodeLabel = cp.label; if (cp.announce) sch.announce = cp.announce;
+  if (!br) { var ha = hadiahAktif_(); if (ha.list) { sch.hadiah = ha.list.map(function (h) { return { nama: hadiahTeks_(h), nilai: '' }; }); sch.hadiahUtama = ''; } }   // survei MIL Gift Club: hadiah ikut periode aktif
   sch.skInfo = { minTag: num_('IG_MIN_TAG') || 3, emailAkses: set_('EMAIL_BUKA_AKSES') || '', suspendBulan: num_('SUSPEND_BULAN') || 6 };
   return { id: c.id, name: c.name, status: c.status, kuponAktif: kuponAktif_(), open: preview ? true : isOpen_(c.id), preview: !!preview, schema: sch, brand: br, tutupLewat: closed_(c.schema.tutup),
-    giveaway: { periodeLabel: mainPeriode_('v1').label, hadiahUtama: CONFIG.HADIAH_UTAMA, hadiah: CONFIG.HADIAH, periode: mainPeriode_('v1').periode, announce: announceText_(), ig: CONFIG.IG_HANDLE, langkah: CONFIG.LANGKAH_PENUTUP, pesanPenutup: CONFIG.PESAN_PENUTUP } };
+    giveaway: { periodeLabel: mainPeriode_('v1').label, hadiahUtama: hadiahAktif_().utama, hadiah: hadiahAktif_().lain, periode: mainPeriode_('v1').periode, announce: announceText_(), ig: CONFIG.IG_HANDLE, langkah: CONFIG.LANGKAH_PENUTUP, pesanPenutup: CONFIG.PESAN_PENUTUP } };
 }
 
 // ---- fungsi Dashboard (Buat survei) ----
@@ -2556,7 +2569,7 @@ function adminBuilderGet(id) {
 function adminBuilderDefaults() {
   requireAdmin_('survei');
   var mp = mainPeriode_('v1');
-  return { giveaway: { periodeLabel: mp.label, periodeKe: mp.periodeKe, tahun: mp.tahun, tutup: inputDate_(set_('TUTUP_V1')), hadiahUtama: CONFIG.HADIAH_UTAMA, hadiah: CONFIG.HADIAH || [], periode: mp.periode, announce: mp.announce, ig: CONFIG.IG_HANDLE, langkah: CONFIG.LANGKAH_PENUTUP || [] }, ai: !!String(set_('ANTHROPIC_API_KEY') || '').trim(), linkBase: String(set_('LINK_SURVEI_BARU') || '') };
+  return { giveaway: { periodeLabel: mp.label, periodeKe: mp.periodeKe, tahun: mp.tahun, tutup: inputDate_(set_('TUTUP_V1')), hadiahUtama: hadiahAktif_().utama, hadiah: hadiahAktif_().lain, periode: mp.periode, announce: mp.announce, ig: CONFIG.IG_HANDLE, langkah: CONFIG.LANGKAH_PENUTUP || [] }, ai: !!String(set_('ANTHROPIC_API_KEY') || '').trim(), linkBase: String(set_('LINK_SURVEI_BARU') || '') };
 }
 /** Simpan rancangan. publish=true -> status Dibuka & tab jawaban dibuat. */
 function adminBuilderSave(sch, publish) {
