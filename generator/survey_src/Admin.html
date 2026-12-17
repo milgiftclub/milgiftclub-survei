@@ -308,6 +308,11 @@ body.r-baca .need-survei,body.r-baca .need-admin,body.r-survei .need-admin{displ
 .sv-sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9AA0B4;margin:12px 0 4px 14px}
 .per-now td{background:#F1F7FF}
 .per-hd td{border-top:none!important;padding-top:0!important}.per-hl{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:2px 0 12px}.per-h{display:flex;align-items:center;gap:8px}.per-h .no{width:66px;font-size:12.5px;font-weight:700;color:var(--muted,#7a8099)}.per-h input:first-of-type{width:360px}.per-h input[type=number]{width:62px}.per-h small{color:var(--muted,#7a8099)}
+.per-lock input:disabled{background:#F1F2F5!important;color:#8A8FA3!important;border-color:#E6E8EE!important;cursor:not-allowed}
+.per-ed td{background:#FFFBEA}
+.pencil{background:none;border:0;cursor:pointer;color:#8A8FA3;padding:6px;border-radius:8px;vertical-align:middle}.pencil:hover{color:#25339A;background:#EEF0FB}.pencil.on{color:#fff;background:#25339A}
+.per-dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #C9CDD8;vertical-align:middle}.per-dot.on{border-color:#22A45D;background:#22A45D;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px rgba(34,164,93,.18)}
+.per-rad{accent-color:#22A45D;width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -954,21 +959,27 @@ var chart, SUM, qv = 'v1';
 // ---------- periode giveaway ----------
 var PER = null;
 function perPill(label) { var b = $('per-pill'); if (b) b.querySelector('span').textContent = label ? label + ' (aktif)' : 'Belum ada periode aktif'; }
-function loadPeriod() { $('per-t').innerHTML = '<tr><td class="loading">Memuat…</td></tr>'; run('adminPeriods').then(function (d) { PER = d; perPill(d.active); perDraw(); }); }
+function loadPeriod() { $('per-t').innerHTML = '<tr><td class="loading">Memuat…</td></tr>'; run('adminPeriods').then(function (d) { PER = d; PER_EDIT = {}; perPill(d.active); perDraw(); }); }
+var PER_EDIT = {};   // baris periode yang sedang dibuka untuk diedit (yang tersimpan terkunci & abu-abu)
+var PENCIL = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+function perEdit(i) { PER_EDIT[i] = !PER_EDIT[i]; perDraw(); }
 function perDraw() {
   var h = '<thead><tr><th>Aktif</th><th>Periode ke-</th><th>Tahun</th><th>Mulai</th><th>Selesai (hingga)</th><th>Pengumuman pemenang</th><th>Valid</th><th></th></tr></thead><tbody>';
   PER.list.forEach(function (p, i) {
-    h += '<tr' + (p.aktif ? ' class="per-now"' : '') + '><td><input type="radio" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + (PER.auto ? ' disabled title="Otomatis mengikuti tanggal hari ini"' : '') + '></td><td><input type="number" min="1" data-f="ke" data-i="' + i + '" value="' + p.ke + '" style="width:58px"></td>' +
+    var ed = !!(PER_EDIT[i] || p._baru), cls = (p.aktif ? 'per-now' : '') + (ed ? ' per-ed' : ' per-lock');
+    h += '<tr class="' + cls + '"><td>' + (PER.auto ? '<span class="per-dot' + (p.aktif ? ' on' : '') + '" title="' + (p.aktif ? 'Periode yang sedang berjalan' : 'Otomatis mengikuti tanggal hari ini') + '"></span><input type="radio" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + ' style="display:none">'
+      : '<input type="radio" class="per-rad" name="per-act" value="' + i + '"' + (p.aktif ? ' checked' : '') + '>') + '</td><td><input type="number" min="1" data-f="ke" data-i="' + i + '" value="' + p.ke + '" style="width:58px"></td>' +
       '<td><input type="number" min="2024" data-f="tahun" data-i="' + i + '" value="' + p.tahun + '" style="width:76px"></td><td><input type="date" data-f="mulai" data-i="' + i + '" value="' + esc(p.mulai) + '"></td>' +
-      '<td><input type="date" data-f="selesai" data-i="' + i + '" value="' + esc(p.selesai) + '"></td><td><input type="date" data-f="umumkan" data-i="' + i + '" value="' + esc(p.umumkan || '') + '"></td><td>' + fmt(p.valid) + '</td><td><button class="trash" title="Hapus periode" onclick="perDel(' + i + ')">' + TRASH + '</button></td></tr>';
+      '<td><input type="date" data-f="selesai" data-i="' + i + '" value="' + esc(p.selesai) + '"></td><td><input type="date" data-f="umumkan" data-i="' + i + '" value="' + esc(p.umumkan || '') + '"></td><td>' + fmt(p.valid) + '</td><td style="white-space:nowrap"><button class="pencil' + (ed ? ' on' : '') + '" title="' + (ed ? 'Selesai mengedit (klik Simpan untuk menyimpan)' : 'Edit periode ini') + '" onclick="perEdit(' + i + ')">' + PENCIL + '</button><button class="trash" title="Hapus periode" onclick="perDel(' + i + ')">' + TRASH + '</button></td></tr>';
     var hd = p.hadiah || [];
-    h += '<tr class="per-hd' + (p.aktif ? ' per-now' : '') + '"><td></td><td colspan="7"><div class="per-hl"><span class="muted">🏆 Hadiah utama periode ini (maks. 3):</span>' + [0, 1, 2].map(function (j) { var x = hd[j] || {};
+    h += '<tr class="per-hd ' + cls + '"><td></td><td colspan="7"><div class="per-hl"><span class="muted">🏆 Hadiah utama periode ini (maks. 3):</span>' + [0, 1, 2].map(function (j) { var x = hd[j] || {};
       return '<span class="per-h"><span class="no">Hadiah ' + (j + 1) + '</span><input style="width:380px;max-width:60vw" data-h="nama" data-i="' + i + '" data-j="' + j + '" value="' + esc(x.nama || '') + '" placeholder="' + (j === 0 ? 'mis. Apple AirPods 4' : j === 1 ? 'mis. Voucher MAP Rp500.000' : 'hadiah ke-3 (opsional)') + '"><input style="width:80px" type="number" min="1" max="100" data-h="pemenang" data-i="' + i + '" data-j="' + j + '" value="' + (x.pemenang || 1) + '" title="Jumlah pemenang"><small>pemenang</small></span>'; }).join('') + '</div></td></tr>';
   });
   $('per-t').innerHTML = h + (PER.list.length ? '' : '<tr><td colspan="8" class="loading">Belum ada periode. Klik "+ Tambah periode".</td></tr>') + '</tbody>';
   if (!$('per-auto')) $('per-t').insertAdjacentHTML('afterend', '<p class="muted" id="per-auto" style="font-size:12.5px;margin:8px 2px 0"></p>');
   $('per-auto').innerHTML = (PER.auto ? '🔁 <b>Periode berjalan otomatis per 3 bulan.</b> Begitu satu periode selesai, periode berikutnya langsung mulai keesokan harinya dan berjalan 3 bulan sampai akhir bulan. Periode aktif berganti sendiri sesuai tanggal, dan label serta tanggalnya langsung tampil di halaman survei. Survei tidak ditutup otomatis; tetap jalan terus. ' : '') +
     'Tanggal <b>Pengumuman pemenang</b> terisi otomatis <b>10 hari kerja</b> setelah tanggal Selesai (Sabtu &amp; Minggu tidak dihitung) dan masih bisa diubah manual, misalnya bila ada tanggal merah.';
+  [].forEach.call($('per-t').querySelectorAll('input[data-f], input[data-h]'), function (x) { var p = PER.list[+x.dataset.i]; x.disabled = !(PER_EDIT[+x.dataset.i] || (p && p._baru)); });
   [].forEach.call($('per-t').querySelectorAll('input[data-h]'), function (x) { x.onchange = function () {
     var p = PER.list[+x.dataset.i], j = +x.dataset.j; p.hadiah = (p.hadiah || []).slice(); while (p.hadiah.length <= j) p.hadiah.push({ nama: '', pemenang: 1 });
     p.hadiah[j] = Object.assign({}, p.hadiah[j]); p.hadiah[j][x.dataset.h] = x.dataset.h === 'pemenang' ? Math.max(1, +x.value || 1) : x.value.trim();
@@ -1004,15 +1015,15 @@ function perPreview() {
 function perAdd() {
   var last = PER.list[0];
   var n = last ? { ke: last.ke + 1, tahun: last.tahun, mulai: last.selesai ? new Date(new Date(last.selesai + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10) : '', selesai: '', umumkan: '', valid: 0 } : { ke: 1, tahun: new Date().getFullYear(), mulai: '', selesai: '', umumkan: '', valid: 0 };
-  PER.list.unshift(n); perDraw();
+  n._baru = true; PER_EDIT = {}; PER.list.unshift(n); perDraw();
 }
-function perDel(i) { if (!confirm('Hapus periode ini? Jawaban tidak ikut terhapus.')) return; PER.list.splice(i, 1); perDraw(); }
+function perDel(i) { if (!confirm('Hapus periode ini? Jawaban tidak ikut terhapus.')) return; PER.list.splice(i, 1); PER_EDIT = {}; perDraw(); }
 function perSave() {
   var bad = PER.list.filter(function (p) { return !p.ke || !p.tahun || !p.mulai || !p.selesai || p.selesai < p.mulai; });
   if (bad.length) return toast('Lengkapi periode ke-, tahun, tanggal mulai & selesai (selesai tidak boleh sebelum mulai)');
   var r = document.querySelector('input[name=per-act]:checked'), act = r ? PER.list[+r.value] : null;
   $('per-msg').textContent = 'Menyimpan…';
-  run('adminPeriodSave', PER.list, act ? 'Periode ' + act.ke + ' ' + act.tahun : '').then(function (d) { PER = d; perPill(d.active); perDraw(); $('per-msg').textContent = ''; toast('Periode tersimpan. Berlaku untuk semua survei.'); loaded.home = 0; loaded.draw = 0; BDEF = null; if ($('h-per')) $('h-per').dataset.set = ''; });
+  run('adminPeriodSave', PER.list, act ? 'Periode ' + act.ke + ' ' + act.tahun : '').then(function (d) { PER = d; PER_EDIT = {}; perPill(d.active); perDraw(); $('per-msg').textContent = ''; toast('Periode tersimpan. Berlaku untuk semua survei.'); loaded.home = 0; loaded.draw = 0; BDEF = null; if ($('h-per')) $('h-per').dataset.set = ''; });
 }
 function homePer() { loadHome($('h-per').value); }
 function loadHome(per) {
