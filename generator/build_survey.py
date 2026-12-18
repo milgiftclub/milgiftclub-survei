@@ -43,7 +43,7 @@ def build_schema(QL, variant):
       elif it['type']=='oa':
           it['options']=[]
           ph=attrs[0]
-          if qid=='Z2': it['placeholder']='@namaanda'
+          if qid=='Z2': it['placeholder']='@usernamekamu'
           elif qid=='Z3': it['placeholder']='08xxxxxxxxxx'
           elif qid=='PV': it['placeholder']='Contoh: 7890'; it['hint']='Kosongkan lalu klik Lanjut jika ingin mengisi data diri dari awal'
           elif qid in ('PTB','AW5K','AW5C'): it['placeholder']=ph

@@ -53,7 +53,7 @@ __STYLE__
   function item(ic, title, text) { return '<div class="it"><div class="ic">' + ic + '</div><div><b>' + title + '</b>' + (text ? '<p>' + text + '</p>' : '') + '</div></div>'; }
   function cek() {
     var v = $('ig').value.trim(); $('err').textContent = '';
-    if (!/^@?[A-Za-z0-9._]{1,30}$/.test(v)) { $('err').textContent = 'Tulis username Instagram yang benar, mis. @namakamu'; return; }
+    if (!/^@?[A-Za-z0-9._]{1,30}$/.test(v)) { $('err').textContent = 'Tulis username Instagram yang benar, mis. @usernamekamu'; return; }
     $('go').disabled = true; $('go').textContent = '…';
     $('out').innerHTML = '<div class="wait on"><i></i><span>Tunggu sesaat, kami sedang mengecek data kamu…</span></div>';
     api('giveawayStatus', [v]).then(function (d) {

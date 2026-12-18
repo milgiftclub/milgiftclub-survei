@@ -240,7 +240,7 @@ var SK_HTML = __SK_JSON__;
   function next() {
     if (ST.step === 'o1') { if (ST.ok == null) { $('err').textContent = 'Pilih salah satu jawaban dulu ya.'; return; } ST.step = ST.ok ? 'ig' : 'bye'; return render(); }
     if (ST.step === 'ig') {
-      var v = $('igv').value.trim(); if (!/^@?[A-Za-z0-9._]{1,30}$/.test(v)) { $('err').textContent = 'Format username Instagram belum sesuai (contoh: @namaanda).'; return; }
+      var v = $('igv').value.trim(); if (!/^@?[A-Za-z0-9._]{1,30}$/.test(v)) { $('err').textContent = 'Format username Instagram belum sesuai (contoh: @usernamekamu).'; return; }
       ST.ig = '@' + v.replace(/^@/, ''); ST.step = 'list'; return render();
     }
   }

@@ -402,7 +402,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       var other = (q.options || []).filter(function (o) { return o.other; })[0];
       if (other && (v === other.t || arr(v).indexOf(other.t) >= 0) && !(ST.a[K + '_lainnya'] || '').trim()) return 'Mohon sebutkan jawaban "Lainnya".';
       if (K === 'Z3' && !/^(\+?62|0)8\d{7,12}$/.test(String(v).replace(/[\s-]/g, ''))) return 'Format nomor WhatsApp belum sesuai (contoh: 081234567890).';
-      if (K === 'Z2' && !/^@?[A-Za-z0-9._]{1,30}$/.test(String(v).trim())) return 'Format username Instagram belum sesuai (contoh: @namaanda).';
+      if (K === 'Z2' && !/^@?[A-Za-z0-9._]{1,30}$/.test(String(v).trim())) return 'Format username Instagram belum sesuai (contoh: @usernamekamu).';
       return '';
     }
     function errBox(t) { document.getElementById('err').textContent = t; }
