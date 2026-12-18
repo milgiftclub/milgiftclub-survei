@@ -71,7 +71,7 @@ Q = [
   "TIDAK DITANYAKAN: diturunkan otomatis dari {S0} / {S0B}. 'Di bawah 18 tahun' -> Screen out", 'Kuota usia: 18-24 (30%), 25-34 (35%), 35-44 (20%), 45+ (15%)'),
  ('S2', T_SCR, 'Apa jenis kelamin Anda?', 'SA', ['Pria', 'Wanita'], '-', 'Soft quota 50:50'),
  ('S3', T_SCR, 'Apakah Anda atau anggota keluarga inti Anda bekerja di salah satu bidang berikut?', 'MA',
-  ['Agensi pemasaran / periklanan / digital marketing', 'Perusahaan riset pasar', 'Perusahaan e-commerce / marketplace', 'Tidak satu pun dari pilihan di atas (eksklusif)'],
+  ['Agensi pemasaran / periklanan / digital marketing', 'Perusahaan riset pasar', 'Perusahaan e-commerce / marketplace', 'Tidak satu pun dari pilihan di bawah (eksklusif)'],
   "Jika memilih salah satu dari 3 pilihan pertama -> Screen out", 'Mencegah bias responden yang memahami industri'),
  ('S4', T_SCR, 'Dalam 3 bulan terakhir, di aplikasi/kanal mana saja Anda pernah berbelanja online? (boleh pilih lebih dari satu)', 'MA',
   PLAT + ['Saya tidak berbelanja online dalam 3 bulan terakhir (eksklusif)'],
@@ -309,7 +309,7 @@ def variant_v2():
             continue
         if qid == 'S5':
             out.append(('SC1', T_SCR, 'Dalam 3 bulan terakhir, apakah Anda pernah membeli produk dari kategori berikut secara online? (boleh pilih lebih dari satu)', 'MA',
-                        FOCUS + ['Tidak membeli satu pun dari kategori di atas (eksklusif)'],
+                        FOCUS + ['Tidak membeli satu pun dari kategori di bawah (eksklusif)'],
                         "Jika memilih 'Tidak membeli satu pun' -> Screen out",
                         'Screener varian v2: hanya pembeli 3 kategori utama. Jawaban dipakai sebagai pilihan di {C1}'))
             out.append(q)

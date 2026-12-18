@@ -176,16 +176,16 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
   var ANCHOR = /^(Tidak|Lainnya|Belum pernah|Saya tidak|Kategori lain)/;
   function isAnchor(o) { return !!(o.ex || o.other || ANCHOR.test(o.t)); }
   function randomized(list, key) {
-    // acak urutan opsi biasa; "Lainnya" lalu "Tidak ada / Belum pernah / eksklusif" selalu di BAWAH; urutan disimpan per responden
+    // acak urutan opsi biasa; "Tidak ada / Belum pernah / eksklusif" selalu di ATAS, "Lainnya" di akhir; urutan disimpan per responden
     var normal = list.filter(function (o) { return !isAnchor(o); }), tail = list.filter(function (o) { return isAnchor(o) && isLast(o); }), head = list.filter(function (o) { return isAnchor(o) && !isLast(o); });
     var sig = normal.map(function (o) { return o.t; }).join('|');
     var saved = ST.order[key];
     if (!saved || saved.sig !== sig) { saved = ST.order[key] = { sig: sig, idx: shuffle(normal.map(function (o, i) { return i; })) }; save(); }
-    return saved.idx.map(function (i) { return normal[i]; }).concat(tail, head);
+    return head.concat(saved.idx.map(function (i) { return normal[i]; })).concat(tail);
   }
   function isLast(o) { return !!o.other || /^(Lainnya|Kategori lain)/.test(o.t); }
-  // daftar tanpa acak: opsi eksklusif (mis. "Tidak ada") dipindah ke paling bawah
-  function exFirst(list) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? list.filter(function (o) { return !o.ex; }).concat(ex) : list; }
+  // daftar tanpa acak: opsi eksklusif (mis. "Tidak ada") dipindah ke paling atas
+  function exFirst(list) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? ex.concat(list.filter(function (o) { return !o.ex; })) : list; }
   function pipedOptions(q, k) {
     var list = q.options;
     if (q.pipe === 'S4' || q.pipe === 'S4-AW1') {

@@ -2679,7 +2679,7 @@ function simAnswers_(v, p, r) {
   var wOf = function (id, n) { var k = id + ':' + n; if (!SIM_W_[k]) { var rr = simRng_(id.length * 131 + n * 7 + id.charCodeAt(0)), o = []; for (var i = 0; i < n; i++) o.push(Math.pow(rr() + 0.15, 2.2) / (1 + i * 0.25)); SIM_W_[k] = o; } return SIM_W_[k].slice(); };
   var age = 2026 - Number(p.S0), young = age < 30;
   var a = { O1: 'Ya, saya setuju dan bersedia mengikuti survei', Z2: '@' + p.ig, Z3: p.wa, S0: p.S0, S0B: 'Ya, sudah 18 tahun', S1: simAgeBand_(p.S0), S2: p.S2,
-    S3: ['Tidak satu pun dari pilihan di atas'], A1: p.city[0], provinsi: p.city[1], tipe_wilayah: p.city[2], jabodetabek: p.city[3] };
+    S3: ['Tidak satu pun dari pilihan di bawah'], A1: p.city[0], provinsi: p.city[1], tipe_wilayah: p.city[2], jabodetabek: p.city[3] };
   // aturan sederhana supaya profil masuk akal
   a.A4M = age < 23 ? (r() < 0.9 ? 'Belum menikah' : 'Menikah') : age < 30 ? wpick(['Belum menikah', 'Menikah', 'Cerai / berpisah'], [5, 5, 0.3]) : wpick(['Belum menikah', 'Menikah', 'Cerai / berpisah'], [1.5, 8, 0.6]);
   if (a.A4M !== 'Belum menikah') {
@@ -3068,6 +3068,16 @@ var TUGAS_SEKALI = [
       });
     });
     return ['Label frekuensi belanja diperbarui: ' + n + ' sel'];
+  } },
+  { id: '2026-12-18-label-di-bawah', run: function () {
+    // opsi "Tidak satu pun ..." kini tampil paling atas, teksnya "di atas" -> "di bawah" (arti sama); jawaban lama ikut diganti agar terbaca satu kelompok
+    var MAP = [['Tidak satu pun dari pilihan di atas', 'Tidak satu pun dari pilihan di bawah'], ['Tidak membeli satu pun dari kategori di atas', 'Tidak membeli satu pun dari kategori di bawah'], ['Tidak satu pun dari merek di atas', 'Tidak satu pun dari merek di bawah']], n = 0;
+    SpreadsheetApp.getActive().getSheets().forEach(function (s) {
+      var lr = s.getLastRow(), lc = s.getLastColumn(); if (lr < 2 || !lc) return;
+      var r = s.getRange(2, 1, lr - 1, lc);
+      MAP.forEach(function (m) { n += r.createTextFinder(m[0]).matchCase(true).replaceAllWith(m[1]) || 0; });
+    });
+    return ['Label "di atas" -> "di bawah" diperbarui: ' + n + ' sel'];
   } },
   { id: '2026-11-03-bersihkan-simulasi', run: function () {
     var r = simHapus_();   // jawaban, panel, blokir, pemenang, penukaran & survei contoh yang ditandai simulasi
