@@ -2684,7 +2684,7 @@ function simAnswers_(v, p, r) {
   a.A4M = age < 23 ? (r() < 0.9 ? 'Belum menikah' : 'Menikah') : age < 30 ? wpick(['Belum menikah', 'Menikah', 'Cerai / berpisah'], [5, 5, 0.3]) : wpick(['Belum menikah', 'Menikah', 'Cerai / berpisah'], [1.5, 8, 0.6]);
   if (a.A4M !== 'Belum menikah') {
     a.A4N = wpick(['Belum / tidak memiliki anak', '1 anak', '2 anak', '3 anak', '4 anak atau lebih'], age < 30 ? [4, 4, 2, 0.5, 0.1] : [1, 3, 4, 2, 0.6]);
-    if (!/^Belum/.test(a.A4N)) a.A4K = [age < 30 ? pick(['Di bawah 2 tahun (bayi)', '2-5 tahun (balita)']) : age < 42 ? pick(['2-5 tahun (balita)', '6-12 tahun (usia SD)', '13-17 tahun (remaja)']) : pick(['13-17 tahun (remaja)', '18 tahun ke atas'])];
+    if (!/^Belum/.test(a.A4N)) a.A4K = age < 30 ? pick(['Di bawah 2 tahun (bayi)', '2-5 tahun (balita)']) : age < 42 ? pick(['2-5 tahun (balita)', '6-12 tahun (usia SD)', '13-17 tahun (remaja)']) : pick(['13-17 tahun (remaja)', '18 tahun ke atas']);
   }
   a.A5 = age < 23 ? (r() < 0.6 ? 'Pelajar / mahasiswa' : wpick(['Karyawan swasta', 'Pekerja lepas / freelancer', 'Wiraswasta / pemilik usaha'], [5, 3, 2]))
     : wpick(['Karyawan swasta', 'PNS / BUMN / TNI / Polri', 'Wiraswasta / pemilik usaha', 'Pekerja lepas / freelancer', 'Ibu rumah tangga', 'Tidak bekerja / pensiun'], [10, 2, 4, 3, p.S2 === 'Wanita' ? 4 : 0, age > 55 ? 4 : 0.5]);
@@ -3057,6 +3057,18 @@ function autoSnapshot() {
 // ====== TUGAS SEKALI JALAN (dijalankan otomatis oleh trigger, sekali saja per tugas) ======
 // Dipakai untuk pekerjaan pemeliharaan yang diminta admin tanpa harus klik di Dashboard.
 var TUGAS_SEKALI = [
+  { id: '2026-12-18-label-frekuensi', run: function () {
+    // pilihan S5 diganti namanya (arti sama): 'Kurang dari 1 kali per bulan' -> 'Belum tentu 1 kali dalam sebulan', agar data lama & baru terbaca sebagai satu kelompok
+    var OLD = 'Kurang dari 1 kali per bulan', NEW = 'Belum tentu 1 kali dalam sebulan', n = 0;
+    SpreadsheetApp.getActive().getSheets().forEach(function (s) {
+      var lr = s.getLastRow(), lc = s.getLastColumn(); if (lr < 2 || !lc) return;
+      s.getRange(1, 1, 1, lc).getValues()[0].forEach(function (h, i) {
+        h = String(h); if (!/(^|:)S5$/.test(h) && h !== 'frekuensi_belanja_online') return;
+        n += s.getRange(2, i + 1, lr - 1, 1).createTextFinder(OLD).matchEntireCell(true).replaceAllWith(NEW) || 0;
+      });
+    });
+    return ['Label frekuensi belanja diperbarui: ' + n + ' sel'];
+  } },
   { id: '2026-11-03-bersihkan-simulasi', run: function () {
     var r = simHapus_();   // jawaban, panel, blokir, pemenang, penukaran & survei contoh yang ditandai simulasi
     CUSTOM_MEMO_ = null;

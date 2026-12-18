@@ -176,16 +176,16 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
   var ANCHOR = /^(Tidak|Lainnya|Belum pernah|Saya tidak|Kategori lain)/;
   function isAnchor(o) { return !!(o.ex || o.other || ANCHOR.test(o.t)); }
   function randomized(list, key) {
-    // acak urutan opsi biasa; "Tidak ada / Belum pernah / eksklusif" tetap di ATAS, "Lainnya" di akhir; urutan disimpan per responden
+    // acak urutan opsi biasa; "Lainnya" lalu "Tidak ada / Belum pernah / eksklusif" selalu di BAWAH; urutan disimpan per responden
     var normal = list.filter(function (o) { return !isAnchor(o); }), tail = list.filter(function (o) { return isAnchor(o) && isLast(o); }), head = list.filter(function (o) { return isAnchor(o) && !isLast(o); });
     var sig = normal.map(function (o) { return o.t; }).join('|');
     var saved = ST.order[key];
     if (!saved || saved.sig !== sig) { saved = ST.order[key] = { sig: sig, idx: shuffle(normal.map(function (o, i) { return i; })) }; save(); }
-    return head.concat(saved.idx.map(function (i) { return normal[i]; })).concat(tail);
+    return saved.idx.map(function (i) { return normal[i]; }).concat(tail, head);
   }
   function isLast(o) { return !!o.other || /^(Lainnya|Kategori lain)/.test(o.t); }
-  // daftar tanpa acak: opsi eksklusif (mis. "Tidak ada") dipindah ke atas
-  function exFirst(list) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? ex.concat(list.filter(function (o) { return !o.ex; })) : list; }
+  // daftar tanpa acak: opsi eksklusif (mis. "Tidak ada") dipindah ke paling bawah
+  function exFirst(list) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? list.filter(function (o) { return !o.ex; }).concat(ex) : list; }
   function pipedOptions(q, k) {
     var list = q.options;
     if (q.pipe === 'S4' || q.pipe === 'S4-AW1') {
@@ -199,7 +199,13 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
       list = (q.byGroup || {})[cg] || q.generic || q.options;
     }
     if (q.pipe === 'PROD') list = (q.byCat || {})[ST.cats && k != null ? ST.cats[k] : ''] || [{ t: 'Lainnya', other: true }];
+    if (q.id === 'C2' && BY.S5) list = c2Fit(list, get('S5'), opts('S5'));
     return q.rnd ? randomized(list, 'o_' + key(q.id, k)) : (q.id === 'C1' ? list : exFirst(list));
+  }
+  // jumlah pembelian kategori (3 bulan) tidak boleh melebihi frekuensi belanja online rata-rata ({S5})
+  function c2Fit(list, s5, o5) {
+    var i = (o5 || []).indexOf(s5), max = i === 0 ? 2 : i === 1 ? 3 : 0;
+    return max ? list.slice(0, max) : list;
   }
   function sc1Cats() { return BY.SC1 ? arr(get('SC1')).filter(function (x) { return excl('SC1').indexOf(x) < 0; }) : []; }
   function plats() { return arr(get('S4')).filter(function (x) { return excl('S4').indexOf(x) < 0; }); }
@@ -277,7 +283,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     if (id === 'S2' && VARIANT === 'v2' && v === 'Pria') return 'Survei v2 khusus responden wanita';
     if (id === 'SC1' && arr(v).some(function (x) { return excl('SC1').indexOf(x) >= 0; })) return 'Tidak membeli kategori fokus dalam 1 bulan terakhir';
     if (id === 'S3' && arr(v).some(function (x) { return o.slice(0, 3).indexOf(x) >= 0; })) return 'Bekerja di industri terkait';
-    if (id === 'S4' && !arr(v).some(function (x) { return MAIN_PLAT.indexOf(x) >= 0; })) return 'Tidak berbelanja di Shopee/TikTok Shop/Tokopedia dalam 1 bulan';
+    if (id === 'S4' && !arr(v).some(function (x) { return MAIN_PLAT.indexOf(x) >= 0; })) return 'Tidak berbelanja di Shopee/TikTok Shop/Tokopedia dalam 3 bulan';
     return null;
   }
 
@@ -338,7 +344,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     if (q.id === 'O1') h += promoBox();
     var intro = (q.id === 'O1' && CFG.intro) || q.intro;
     if (intro) h += '<p class="intro">' + esc(fill(intro, k)) + '</p>';
-    h += '<h1>' + esc(fill((q.id === 'O1' && CFG.o1q) || q.text, k)) + '</h1>';
+    h += '<h1>' + esc(fill((q.id === 'O1' && CFG.o1q) || (q.id === 'A4K' && get('A4N') === '1 anak' ? 'Berapa usia anak Anda saat ini?' : q.text), k)) + '</h1>';
     var hint = q.hint || (q.type === 'ma' ? (q.max ? 'Pilih maksimal ' + q.max + ' jawaban' : 'Boleh pilih lebih dari satu') : '');
     if (q.id === 'PT1' && ST.diffBuy) hint = 'Ceritakan pembelian yang BERBEDA dari yang sudah kamu ceritakan di survei sebelumnya. ' + (hint || '');
     if (hint) h += '<p class="hint">' + esc(hint) + '</p>';
@@ -380,7 +386,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
   }
   // pilihan lebih dari 6 -> dua kolom supaya mudah dibaca (kecuali daftar kategori yang dikelompokkan)
   // hanya untuk daftar pilihan bebas urutan (diacak / pilihan ganda); skala & rentang tetap satu kolom dari atas ke bawah
-  function twoCol(w, q) { if (q.id !== 'C1' && (q.rnd || q.type === 'ma') && w.querySelectorAll('.opt').length > 6) w.className += ' two'; }
+  function twoCol(w, q) { /* pilihan selalu satu kolom ke bawah (lebih mudah dibaca di HP) */ }
   function rDrop(body, q, k, K, v) {
     var s = document.createElement('select');
     s.innerHTML = '<option value="">— Pilih —</option>' + q.options.map(function (o) { return '<option' + (v === o.t ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('');
@@ -635,13 +641,24 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     if (attention && A.QC1 && A.QC1 !== 'Biru') f.push('perhatian');
     return f.filter(function (x, i) { return f.indexOf(x) === i; });
   }
+  // alasan gagal (umum) yang ditampilkan ke responden
+  var CL_WHY = {
+    cepat: ['⏱️', 'Pengisian terlalu cepat', 'Waktu pengisianmu terlalu singkat untuk membaca setiap pertanyaan dengan baik.'],
+    perhatian: ['🎯', 'Pengisian asal', 'Di pertanyaan pengecekan kamu diminta memilih jawaban “Biru”, tetapi jawaban yang dipilih berbeda.'],
+    pola: ['🔁', 'Jawaban berpola sama', 'Kamu memilih jawaban yang sama berulang-ulang di satu tabel pertanyaan.']
+  };
+  function clReasons(flags) {
+    return '<div class="cl-why">' + flags.filter(function (x) { return CL_WHY[x]; }).map(function (x) { var w = CL_WHY[x];
+      return '<div class="cl-r"><span class="cl-i">' + w[0] + '</span><div><b>' + w[1] + '</b><small>' + w[2] + '</small></div></div>'; }).join('') + '</div>';
+  }
+  function clShort(flags) { return flags.filter(function (x) { return CL_WHY[x]; }).map(function (x) { return CL_WHY[x][1].toLowerCase(); }).join(' dan '); }
   function carelessScreen(app, flags, retry, leave) {
-    var why = { cepat: 'mengisi terlalu cepat untuk membaca setiap pertanyaan', perhatian: 'jawaban pertanyaan pengecekan tidak sesuai petunjuk', pola: 'memilih jawaban yang sama berulang-ulang' };
     var nav = document.getElementById('nav'); if (nav) nav.style.display = 'none';
-    app.innerHTML = '<div class="section">Peringatan</div><h1>Kami mendeteksi kamu mengisi survei asal-asalan</h1>' +
-      '<p class="intro">Sistem kami melihat kamu ' + flags.map(function (x) { return why[x]; }).join(', dan ') + '. Jawaban yang serius penting untuk riset ini.</p>' +
-      '<p class="intro">Silakan <b>ulangi pengisian survei</b> dengan membaca setiap pertanyaan, atau keluar. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak dihitung untuk hadiah, dan akun bisa diblokir dari giveaway.</p>' +
-      '<div class="ctas"><a class="cta" href="#" id="cl-retry">Ulangi pengisian survei</a><a class="cta cta2" href="#" id="cl-leave">Keluar</a></div>';
+    app.innerHTML = '<style>.cl-why{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px}.cl-r{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid #F3D9C4;border-radius:16px;padding:12px 14px}.cl-i{font-size:24px;line-height:1.1}.cl-r b{display:block;font-size:16px;margin-bottom:2px}.cl-r small{display:block;font-size:14px;line-height:1.45;opacity:.85}.cl-p{font-size:15px;line-height:1.5;margin:0 0 12px;color:#5b3a29}.cl-act{margin-top:18px}.cl-act .cta{display:block;margin:12px 0 0;background:#F2575D;color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:16px;padding:14px 18px;text-align:center;box-shadow:0 4px 0 #D9444A}.cl-act .cta2{background:#fff;color:#D9444A;border:2px solid #F2575D;box-shadow:none}</style>' +
+      '<div class="section">Peringatan</div><h1>Jawabanmu belum bisa kami terima</h1>' +
+      '<p class="cl-p">Sistem kami mendeteksi pengisian yang tidak sesuai karena:</p>' + clReasons(flags) +
+      '<p class="cl-p">Silakan <b>ulangi pengisian</b> dengan membaca setiap pertanyaan. Kamu akan langsung diarahkan ke pertanyaan pertama tentang dirimu, tanpa perlu mengisi akun Instagram lagi. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak diikutkan undian, dan akun bisa diblokir dari giveaway.</p>' +
+      '<div class="cl-act"><a class="cta" href="#" id="cl-retry">Ulangi pengisian survei</a><a class="cta cta2" href="#" id="cl-leave">Keluar</a></div>';
     document.getElementById('cl-retry').onclick = function (e) { e.preventDefault(); if (nav) nav.style.display = ''; retry(); };
     document.getElementById('cl-leave').onclick = function (e) { e.preventDefault(); leave(); };
     window.scrollTo(0, 0);
@@ -652,8 +669,13 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
     if (fl.length && !ST.warned) {
       callP('logScreenout', payload({ reason: 'Peringatan asal-asalan (' + fl.join(', ') + ')' }), function () {}, function () {});
       return carelessScreen(app, fl, function () {
-        ST.a = { O1: ST.a.O1, Z2: ST.a.Z2 }; ST.warned = 1; ST.start = Date.now(); ST.cur = { id: 'Z2' }; save(); render();
-      }, function () { clearSave(); finish('Terima kasih', 'Kamu bisa kembali mengisi survei kapan saja dengan lebih teliti.', '', '', ctaButtons(false)); });
+        // ulang dari pertanyaan profil pertama: identitas (Instagram, WA) & profil tersimpan tetap dipakai
+        var keep = { O1: 1, Z2: 1, Z3: 1 }, na = {}; (ST.pre || []).forEach(function (x) { keep[x] = 1; }); if (keep.S0) keep.S1 = 1;
+        Object.keys(ST.a).forEach(function (x) { if (keep[x]) na[x] = ST.a[x]; });
+        ST.a = na; ST.cats = null; ST.warned = 1; ST.start = Date.now();
+        var skipId = { O1: 1, Z2: 1, Z3: 1, PV: 1, PR: 1 }, first = seq().filter(function (x) { return !skipId[x.id]; })[0];
+        ST.cur = first ? { id: first.id, k: first.k } : { id: 'Z2' }; save(); render(); window.scrollTo(0, 0);
+      }, function () { clearSave(); finish('Terima kasih', 'Jawabanmu belum kami terima karena ' + clShort(fl) + '. Kamu bisa kembali mengisi survei kapan saja dengan lebih teliti.', '', '', ctaButtons(false)); });
     }
     ST.lastIg = ST.a.Z2;
     busy(true); btnN.textContent = 'Mengirim...'; waitMsg('Mohon tunggu, kami sedang mengirimkan data Anda…');
@@ -692,6 +714,7 @@ var CITIES = __CITIES__; // [nama, provinsi, tipe, jabodetabek]
   function applyProfile(res) {
     ST.pre = Object.keys(res.profile); if (res.wa && BY.Z3) { res.profile.Z3 = res.wa.charAt(0) === '0' ? res.wa : '0' + res.wa.replace(/^62/, ''); ST.pre.push('Z3'); }
     ST.pre.forEach(function (x) { ST.a[x] = res.profile[x]; });
+    if (Array.isArray(ST.a.A4K)) ST.a.A4K = ST.a.A4K[0];   // data lama (boleh pilih banyak) -> usia anak paling kecil
     ST.stale = !!res.stale; ST.prSum = ST.stale ? profSummary(res.profile) : ''; if (BY.PR) BY.PR.hint = ST.prSum;
     if (ST.a.S0) ageBand();
     save();

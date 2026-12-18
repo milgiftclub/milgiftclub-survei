@@ -73,13 +73,13 @@ Q = [
  ('S3', T_SCR, 'Apakah Anda atau anggota keluarga inti Anda bekerja di salah satu bidang berikut?', 'MA',
   ['Agensi pemasaran / periklanan / digital marketing', 'Perusahaan riset pasar', 'Perusahaan e-commerce / marketplace', 'Tidak satu pun dari pilihan di atas (eksklusif)'],
   "Jika memilih salah satu dari 3 pilihan pertama -> Screen out", 'Mencegah bias responden yang memahami industri'),
- ('S4', T_SCR, 'Dalam 1 bulan terakhir, di aplikasi/kanal mana saja Anda pernah berbelanja online? (boleh pilih lebih dari satu)', 'MA',
-  PLAT + ['Saya tidak berbelanja online dalam 1 bulan terakhir (eksklusif)'],
+ ('S4', T_SCR, 'Dalam 3 bulan terakhir, di aplikasi/kanal mana saja Anda pernah berbelanja online? (boleh pilih lebih dari satu)', 'MA',
+  PLAT + ['Saya tidak berbelanja online dalam 3 bulan terakhir (eksklusif)'],
   "Jika TIDAK memilih Shopee, TikTok Shop, maupun Tokopedia -> Screen out",
-  'Kriteria utama target responden. Periode 1 bulan menjaga akurasi ingatan dan memastikan responden pembelanja aktif. Jawaban dipakai sebagai piping untuk {B2}, {AW1}'),
+  'Kriteria utama target responden. Periode 3 bulan menjaga akurasi ingatan dan memastikan responden pembelanja aktif (selaras dengan syarat di materi giveaway). Jawaban dipakai sebagai piping untuk {B2}, {AW1}'),
  ('S5', T_SCR, 'Secara rata-rata, seberapa sering Anda berbelanja online dalam sebulan?', 'SA',
-  ['Kurang dari 1 kali per bulan', '1-2 kali per bulan', '3-5 kali per bulan', '6-10 kali per bulan', 'Lebih dari 10 kali per bulan'],
-  '-', 'Segmentasi intensitas belanja (light / medium / heavy shopper)'),
+  ['Belum tentu 1 kali dalam sebulan', '1-2 kali per bulan', '3-5 kali per bulan', '6-10 kali per bulan', 'Lebih dari 10 kali per bulan'],
+  '-', 'Segmentasi intensitas belanja (light / medium / heavy shopper). Jawaban membatasi pilihan jumlah pembelian di {C2} agar konsisten'),
 
  # ---------------- PROFIL ----------------
  ('A1', T_PROF, 'Di kota/kabupaten mana Anda tinggal saat ini?', 'SA (cari kota)',
@@ -93,9 +93,9 @@ Q = [
  ('A4M', T_PROF, 'Apa status pernikahan Anda saat ini?', 'SA', ['Belum menikah', 'Menikah', 'Cerai / berpisah'], '-', 'Life stage (bagian 1)'),
  ('A4N', T_PROF, 'Berapa jumlah anak Anda?', 'SA', ['Belum / tidak memiliki anak', '1 anak', '2 anak', '3 anak', '4 anak atau lebih'],
   "Tampilkan jika {A4M} bukan 'Belum menikah'", 'Life stage (bagian 2)'),
- ('A4K', T_PROF, 'Berapa usia anak-anak Anda saat ini? (boleh pilih lebih dari satu)', 'MA',
+ ('A4K', T_PROF, 'Berapa usia anak bungsu (paling kecil) Anda saat ini?', 'SA',
   ['Di bawah 2 tahun (bayi)', '2-5 tahun (balita)', '6-12 tahun (usia SD)', '13-17 tahun (remaja)', '18 tahun ke atas'],
-  "Tampilkan jika {A4N} = punya anak", 'Targeting kategori ibu & anak, sekolah, remaja'),
+  "Tampilkan jika {A4N} = punya anak. Jika {A4N} = '1 anak', teks menjadi 'Berapa usia anak Anda saat ini?'", 'Targeting kategori ibu & anak, sekolah, remaja (usia anak paling kecil)'),
  ('A4', T_PROF, 'Manakah yang paling menggambarkan kondisi Anda saat ini?', 'SA',
   ['Pelajar / mahasiswa', 'Bekerja, belum menikah', 'Menikah, belum memiliki anak', 'Menikah, memiliki anak usia di bawah 12 tahun', 'Menikah, memiliki anak usia 12 tahun ke atas', 'Lainnya'],
   'TIDAK DITANYAKAN: diturunkan otomatis dari {A4M}, {A4N}, {A4K} dan {A5}', 'Life stage untuk segmentasi persona (kolom lama tetap terisi agar kuota & laporan tidak berubah)'),
@@ -151,7 +151,7 @@ Q = [
   'Menentukan 1 kategori untuk modul funnel (Awareness s.d. Recommendation). Pembelian terakhir dipilih agar ingatan responden paling akurat. Kategori High (Fashion wanita, Tas & aksesori, Fashion muslim / modest) dipantau kuotanya'),
  ('C2', T_CAT, 'Dalam 3 bulan terakhir, berapa kali Anda membeli produk [KATEGORI] secara online?', 'SA',
   ['1 kali (hanya pembelian terakhir ini)', '2-3 kali', '4-6 kali', 'Lebih dari 6 kali'],
-  "Tampilkan HANYA jika {C1} ≠ 'Kategori lain'", 'Frekuensi pembelian kategori; dasar membaca loyalitas & repeat purchase'),
+  "Tampilkan HANYA jika {C1} ≠ 'Kategori lain'. Pilihan disesuaikan dengan {S5}: 'Belum tentu 1 kali dalam sebulan' -> maks. '2-3 kali'; '1-2 kali per bulan' -> maks. '4-6 kali'", 'Frekuensi pembelian kategori; dasar membaca loyalitas & repeat purchase'),
 
  # ---------------- AWARENESS ----------------
  ('PT1', T_PROD, 'Pada belanja online terakhir untuk kategori [KATEGORI], produk apa yang Anda beli? (pilih produk utamanya)', 'SA',
@@ -308,7 +308,7 @@ def variant_v2():
                         "Jika 'Pria' -> Screen out (survei v2 khusus wanita)", 'Varian v2: 100% responden wanita'))
             continue
         if qid == 'S5':
-            out.append(('SC1', T_SCR, 'Dalam 1 bulan terakhir, apakah Anda pernah membeli produk dari kategori berikut secara online? (boleh pilih lebih dari satu)', 'MA',
+            out.append(('SC1', T_SCR, 'Dalam 3 bulan terakhir, apakah Anda pernah membeli produk dari kategori berikut secara online? (boleh pilih lebih dari satu)', 'MA',
                         FOCUS + ['Tidak membeli satu pun dari kategori di atas (eksklusif)'],
                         "Jika memilih 'Tidak membeli satu pun' -> Screen out",
                         'Screener varian v2: hanya pembeli 3 kategori utama. Jawaban dipakai sebagai pilihan di {C1}'))
@@ -331,7 +331,7 @@ def variant_v2():
 
 # ================= LABEL PENDEK (Cross Tab, laporan, API ATLAS) =================
 LABELS = {
- 'S0': 'Tahun lahir', 'S1': 'Usia', 'S2': 'Jenis kelamin', 'S3': 'Bekerja di industri terkait', 'S4': 'Platform belanja (1 bulan terakhir)', 'S5': 'Frekuensi belanja online',
+ 'S0': 'Tahun lahir', 'S1': 'Usia', 'S2': 'Jenis kelamin', 'S3': 'Bekerja di industri terkait', 'S4': 'Platform belanja (3 bulan terakhir)', 'S5': 'Frekuensi belanja online',
  'SC1': 'Kategori fokus yang dibeli', 'A1': 'Kota', 'provinsi': 'Provinsi', 'wilayah': 'Wilayah', 'A18': 'Jenis tempat tinggal', 'A19': 'Status tempat tinggal',
  'A4M': 'Status pernikahan', 'A4N': 'Jumlah anak', 'A4K': 'Usia anak', 'A4': 'Life stage', 'A5': 'Pekerjaan', 'A6': 'Pendidikan terakhir',
  'A7N': 'Jumlah anggota rumah tangga', 'A7': 'Pengeluaran rumah tangga per bulan', 'A8': 'Belanja online pribadi per bulan', 'ses': 'SES', 'kelas_ekonomi': 'Kelas ekonomi',

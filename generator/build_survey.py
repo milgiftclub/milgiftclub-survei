@@ -91,7 +91,7 @@ open('survey_out/Index.html','w').write(_logo(html))
 cats=[[c[0],c[1],'High' if c[1] in HIGH else 'Low'] for c in CATS]
 dic=[[q[0],num[q[0]],q[1].split('\n')[0],re.sub(r'\{(\w+)\}',lambda m:'Q%d'%num[m.group(1)],q[2])] for q in Q if q[0] not in ('X1','Z5')]
 num2={q[0]:i+1 for i,q in enumerate(variant_v2())}
-dic.append(['SC1','v2:'+str(num2['SC1']),'Screening (v2)','Dalam 1 bulan terakhir, apakah Anda pernah membeli produk dari kategori fokus (Fashion wanita, Tas & aksesori, Fashion muslim / modest) secara online?'])
+dic.append(['SC1','v2:'+str(num2['SC1']),'Screening (v2)','Dalam 3 bulan terakhir, apakah Anda pernah membeli produk dari kategori fokus (Fashion wanita, Tas & aksesori, Fashion muslim / modest) secara online?'])
 qopts={}
 for sch in (S1, S2):
     for q in sch:

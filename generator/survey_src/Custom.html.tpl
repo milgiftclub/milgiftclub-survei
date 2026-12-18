@@ -188,12 +188,12 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
     var ANCHOR = /^(Tidak|Lainnya|Belum pernah|Saya tidak)/;
     function optionsOf(q) {
       var list = q.options || [];
-      if (!q.rnd) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? ex.concat(list.filter(function (o) { return !o.ex; })) : list; }
+      if (!q.rnd) { var ex = list.filter(function (o) { return o.ex; }); return ex.length ? list.filter(function (o) { return !o.ex; }).concat(ex) : list; }
       var anc = function (o) { return o.ex || o.other || ANCHOR.test(o.t); }, last = function (o) { return o.other || /^(Lainnya|Tidak bermerek)/i.test(o.t); };
       var normal = list.filter(function (o) { return !anc(o); }), tail = list.filter(function (o) { return anc(o) && last(o); }), head = list.filter(function (o) { return anc(o) && !last(o); });
       var sig = normal.map(function (o) { return o.t; }).join('|'), sv = ST.order[q.id];
       if (!sv || sv.sig !== sig) { sv = ST.order[q.id] = { sig: sig, idx: shuffle(normal.map(function (o, i) { return i; })) }; save(); }
-      return head.concat(sv.idx.map(function (i) { return normal[i]; })).concat(tail);
+      return sv.idx.map(function (i) { return normal[i]; }).concat(tail, head);
     }
     function ansText(id) { var v = ST.a[id]; if (Array.isArray(v)) v = v.join(', '); return v == null ? '' : String(v); }
     function fill(t) { return String(t).replace(/\{([QG][0-9A-Za-z_]+)\}/g, function (m, id) { var o = BY[id] && (BY[id].options || []).filter(function (x) { return x.other && x.t === ST.a[id]; })[0]; return (o && (ST.a[id + '_lainnya'] || '').trim()) || ansText(id).replace(/,\s*sebutkan$/i, '').replace(/^Tidak bermerek.*$/i, 'pakaian tidak bermerek') || 'jawaban Anda sebelumnya'; }).replace(/@milgift_club/g, CFG.ig); }
@@ -254,7 +254,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       h += '<div class="section">' + esc(q.topic || D.name) + '</div>';
       if (id === 'O1') h += promoBox();
       if (q.intro) h += '<p class="intro">' + esc(fill(q.intro)) + '</p>';
-      h += '<h1>' + esc(fill(id === 'O1' ? (T.PERTANYAAN_PEMBUKA || q.text) : q.text)) + '</h1>';
+      h += '<h1>' + esc(fill(id === 'O1' ? (T.PERTANYAAN_PEMBUKA || q.text) : id === 'A4K' && ST.a.A4N === '1 anak' ? 'Berapa usia anak Anda saat ini?' : q.text)) + '</h1>';
       var hint = q.hint || (q.type === 'ma' ? (q.max ? 'Pilih maksimal ' + q.max + ' jawaban' : 'Boleh pilih lebih dari satu') : '');
       if (hint) h += '<p class="hint">' + esc(hint) + '</p>';
       if (id === 'O1' && G && !BR) h += skBox(CFG);
@@ -286,7 +286,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
         if (o.ex || o.other) e.l.className += ' wide';
         w.appendChild(e.l); if (o.other) w.appendChild(otherBox(K, v === o.t));
       });
-      if ((q.rnd || q.type === 'ma') && w.querySelectorAll('.opt').length > 6) w.className += ' two';
+      /* pilihan selalu satu kolom ke bawah */
       body.appendChild(w);
     }
     function rMA(body, q, K, v) {
@@ -305,7 +305,7 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
         if (o.ex || o.other) e.l.className += ' wide';
         w.appendChild(e.l); if (o.other) w.appendChild(otherBox(K, on));
       });
-      if ((q.rnd || q.type === 'ma') && w.querySelectorAll('.opt').length > 6) w.className += ' two';
+      /* pilihan selalu satu kolom ke bawah */
       body.appendChild(w);
     }
     function rDrop(body, q, K, v) {
@@ -502,13 +502,24 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       if (attention && A.QC1 && A.QC1 !== 'Biru') f.push('perhatian');
       return f.filter(function (x, i) { return f.indexOf(x) === i; });
     }
+    // alasan gagal (umum) yang ditampilkan ke responden
+    var CL_WHY = {
+      cepat: ['⏱️', 'Pengisian terlalu cepat', 'Waktu pengisianmu terlalu singkat untuk membaca setiap pertanyaan dengan baik.'],
+      perhatian: ['🎯', 'Pengisian asal', 'Di pertanyaan pengecekan kamu diminta memilih jawaban “Biru”, tetapi jawaban yang dipilih berbeda.'],
+      pola: ['🔁', 'Jawaban berpola sama', 'Kamu memilih jawaban yang sama berulang-ulang di satu tabel pertanyaan.']
+    };
+    function clReasons(flags) {
+      return '<div class="cl-why">' + flags.filter(function (x) { return CL_WHY[x]; }).map(function (x) { var w = CL_WHY[x];
+        return '<div class="cl-r"><span class="cl-i">' + w[0] + '</span><div><b>' + w[1] + '</b><small>' + w[2] + '</small></div></div>'; }).join('') + '</div>';
+    }
+    function clShort(flags) { return flags.filter(function (x) { return CL_WHY[x]; }).map(function (x) { return CL_WHY[x][1].toLowerCase(); }).join(' dan '); }
     function carelessScreen(app, flags, retry, leave) {
-      var why = { cepat: 'mengisi terlalu cepat untuk membaca setiap pertanyaan', perhatian: 'jawaban pertanyaan pengecekan tidak sesuai petunjuk', pola: 'memilih jawaban yang sama berulang-ulang' };
       var nav = document.getElementById('nav'); if (nav) nav.style.display = 'none';
-      app.innerHTML = '<div class="section">Peringatan</div><h1>Kami mendeteksi kamu mengisi survei asal-asalan</h1>' +
-        '<p class="intro">Sistem kami melihat kamu ' + flags.map(function (x) { return why[x]; }).join(', dan ') + '. Jawaban yang serius penting untuk riset ini.</p>' +
-        '<p class="intro">Silakan <b>ulangi pengisian survei</b> dengan membaca setiap pertanyaan, atau keluar. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak dihitung untuk hadiah, dan akun bisa diblokir dari giveaway.</p>' +
-        '<div class="ctas"><a class="cta" href="#" id="cl-retry">Ulangi pengisian survei</a><a class="cta cta2" href="#" id="cl-leave">Keluar</a></div>';
+      app.innerHTML = '<style>.cl-why{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px}.cl-r{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid #F3D9C4;border-radius:16px;padding:12px 14px}.cl-i{font-size:24px;line-height:1.1}.cl-r b{display:block;font-size:16px;margin-bottom:2px}.cl-r small{display:block;font-size:14px;line-height:1.45;opacity:.85}.cl-p{font-size:15px;line-height:1.5;margin:0 0 12px;color:#5b3a29}.cl-act{margin-top:18px}.cl-act .cta{display:block;margin:12px 0 0;background:#F2575D;color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:16px;padding:14px 18px;text-align:center;box-shadow:0 4px 0 #D9444A}.cl-act .cta2{background:#fff;color:#D9444A;border:2px solid #F2575D;box-shadow:none}</style>' +
+        '<div class="section">Peringatan</div><h1>Jawabanmu belum bisa kami terima</h1>' +
+        '<p class="cl-p">Sistem kami mendeteksi pengisian yang tidak sesuai karena:</p>' + clReasons(flags) +
+        '<p class="cl-p">Silakan <b>ulangi pengisian</b> dengan membaca setiap pertanyaan. Kamu akan langsung diarahkan ke pertanyaan pertama tentang dirimu, tanpa perlu mengisi akun Instagram lagi. Kalau tetap diisi asal-asalan, jawaban dianggap tidak valid, tidak diikutkan undian, dan akun bisa diblokir dari giveaway.</p>' +
+        '<div class="cl-act"><a class="cta" href="#" id="cl-retry">Ulangi pengisian survei</a><a class="cta cta2" href="#" id="cl-leave">Keluar</a></div>';
       document.getElementById('cl-retry').onclick = function (e) { e.preventDefault(); if (nav) nav.style.display = ''; retry(); };
       document.getElementById('cl-leave').onclick = function (e) { e.preventDefault(); leave(); };
       window.scrollTo(0, 0);
@@ -518,8 +529,12 @@ var CITIES = __CITIES__;    // [nama, provinsi, tipe, jabodetabek]
       if (fl.length && !ST.warned) {
         api('logScreenout', [payload({ reason: 'Peringatan asal-asalan (' + fl.join(', ') + ')' })]).then(function () {}, function () {});
         return carelessScreen(app, fl, function () {
-          ST.a = { O1: ST.a.O1, Z2: ST.a.Z2 }; ST.warned = 1; ST.start = Date.now(); ST.cur = BY.Z2 ? 'Z2' : null; save(); render();
-        }, function () { clearSave(); finish('Terima kasih', 'Kamu bisa kembali mengisi survei kapan saja dengan lebih teliti.', '', '', ctaButtons(false)); });
+          var keep = { O1: 1, Z2: 1, Z3: 1 }, na = {}; (ST.pre || []).forEach(function (x) { keep[x] = 1; });
+          Object.keys(ST.a).forEach(function (x) { if (keep[x]) na[x] = ST.a[x]; });
+          ST.a = na; ST.warned = 1; ST.start = Date.now();
+          var skipId = { O1: 1, Z2: 1, Z3: 1, PV: 1, PR: 1 }, first = seq().filter(function (x) { return !skipId[x]; })[0];
+          ST.cur = first || (BY.Z2 ? 'Z2' : null); save(); render(); window.scrollTo(0, 0);
+        }, function () { clearSave(); finish('Terima kasih', 'Jawabanmu belum kami terima karena ' + clShort(fl) + '. Kamu bisa kembali mengisi survei kapan saja dengan lebih teliti.', '', '', ctaButtons(false)); });
       }
       if (PREVIEW) { clearSave(); return finish('Pratinjau selesai', 'Ini tampilan akhir survei. Di mode pratinjau, jawaban tidak disimpan.', '', stepsBox()); }
       busy(true, 'Mengirim...'); waitMsg('Mohon tunggu, kami sedang mengirimkan data Anda…');
